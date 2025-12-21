@@ -201,6 +201,66 @@
             background: #5a6fd6;
         }
 
+        .main-mode-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .main-mode-btn {
+            padding: 12px 24px;
+            border: 3px solid #667eea;
+            border-radius: 25px;
+            background: white;
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .main-mode-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .main-mode-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .test-role-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .test-role-btn {
+            padding: 8px 20px;
+            border: 2px solid #ff9800;
+            border-radius: 20px;
+            background: white;
+            color: #ff9800;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .test-role-btn.active {
+            background: #ff9800;
+            color: white;
+        }
+
+        .test-role-btn:hover {
+            background: #fff3e0;
+        }
+
+        .test-role-btn.active:hover {
+            background: #f57c00;
+        }
+
         .instructions {
             background: #fff9e6;
             border-radius: 10px;
@@ -257,6 +317,15 @@
         .legend-color.vertex {
             background: #ffc107;
             border-radius: 50%;
+        }
+
+        .legend-color.student {
+            background: #ff9800;
+        }
+
+        .legend-color.correct {
+            background: rgba(40, 167, 69, 0.7);
+            border: 2px dashed #28a745;
         }
 
         .nav-menu {
@@ -334,6 +403,18 @@
             <div class="interactive-box">
                 <h2>Vyzkoušej si to!</h2>
 
+                <!-- Main mode selector -->
+                <div class="main-mode-selector">
+                    <button class="main-mode-btn active" data-mode="free">Volné kreslení</button>
+                    <button class="main-mode-btn" data-mode="test">Testování</button>
+                </div>
+
+                <!-- Test role selector (only visible in test mode) -->
+                <div class="test-role-selector" id="testRoleSelector" style="display: none;">
+                    <button class="test-role-btn active" data-role="teacher">Učitel</button>
+                    <button class="test-role-btn" data-role="student">Žák</button>
+                </div>
+
                 <div class="mode-selector">
                     <button class="mode-btn active" data-mode="draw">Kreslit čáry</button>
                     <button class="mode-btn" data-mode="vertex">Označit vrcholy</button>
@@ -344,12 +425,30 @@
                     <canvas id="canvas" width="600" height="400"></canvas>
                 </div>
 
-                <div class="controls">
+                <!-- Controls for free mode -->
+                <div class="controls" id="freeControls">
                     <button class="btn btn-primary btn-small" id="undoBtn" title="Zpět (Ctrl+Z)">↶ Zpět</button>
                     <button class="btn btn-primary btn-small" id="redoBtn" title="Znovu (Ctrl+Y)">↷ Znovu</button>
                     <button class="btn btn-primary" id="mirrorBtn">Zrcadlit!</button>
                     <button class="btn btn-secondary" id="clearMirrorBtn">Smazat zrcadlo</button>
                     <button class="btn btn-danger" id="clearAllBtn">Smazat vše</button>
+                </div>
+
+                <!-- Controls for test mode - teacher -->
+                <div class="controls" id="teacherControls" style="display: none;">
+                    <button class="btn btn-primary btn-small" id="teacherUndoBtn" title="Zpět (Ctrl+Z)">↶ Zpět</button>
+                    <button class="btn btn-primary btn-small" id="teacherRedoBtn" title="Znovu (Ctrl+Y)">↷ Znovu</button>
+                    <button class="btn btn-primary" id="teacherDoneBtn">Hotovo →</button>
+                    <button class="btn btn-danger" id="teacherClearBtn">Smazat vše</button>
+                </div>
+
+                <!-- Controls for test mode - student -->
+                <div class="controls" id="studentControls" style="display: none;">
+                    <button class="btn btn-primary btn-small" id="studentUndoBtn" title="Zpět (Ctrl+Z)">↶ Zpět</button>
+                    <button class="btn btn-primary btn-small" id="studentRedoBtn" title="Znovu (Ctrl+Y)">↷ Znovu</button>
+                    <button class="btn btn-primary" id="verifyBtn">Ověř!</button>
+                    <button class="btn btn-secondary" id="resetAttemptBtn">Nový pokus</button>
+                    <button class="btn btn-danger" id="newTaskBtn">Nové zadání</button>
                 </div>
 
                 <div class="legend">
@@ -394,6 +493,22 @@
         const gridSize = 20;
         const axisX = canvas.width / 2;
 
+        // Coordinate conversion functions
+        // Logical coords: X=0 at axis, Y=0 at bottom, units = grid squares
+        function logicalToCanvas(lx, ly) {
+            return {
+                x: axisX + lx * gridSize,
+                y: canvas.height - ly * gridSize
+            };
+        }
+
+        function canvasToLogical(cx, cy) {
+            return {
+                x: Math.round((cx - axisX) / gridSize),
+                y: Math.round((canvas.height - cy) / gridSize)
+            };
+        }
+
         // Eraser settings
         const eraseRadius = 10;
         const eraserCursor = `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="${eraseRadius * 2}" height="${eraseRadius * 2}"><circle cx="${eraseRadius}" cy="${eraseRadius}" r="${eraseRadius - 1}" fill="rgba(255,107,107,0.3)" stroke="%23ff6b6b" stroke-width="2"/></svg>') ${eraseRadius} ${eraseRadius}, auto`;
@@ -406,13 +521,26 @@
         let previewY = 0;
         let currentMode = 'draw';
 
-        // Store drawn elements
+        // Main mode state
+        let mainMode = 'free'; // 'free' | 'test'
+        let testRole = 'teacher'; // 'teacher' | 'student'
+        let isVerified = false;
+
+        // Store drawn elements (for free mode)
         let lines = [];
         let vertices = [];
         let mirroredLines = [];
         let mirroredVertices = [];
 
-        // Undo/Redo history
+        // Store elements for test mode
+        let teacherLines = [];
+        let teacherVertices = [];
+        let studentLines = [];
+        let studentVertices = [];
+        let correctMirrorLines = [];
+        let correctMirrorVertices = [];
+
+        // Undo/Redo history for free mode
         const historyManager = createHistoryManager({
             getState: () => ({ lines, vertices, mirroredLines, mirroredVertices }),
             setState: (state) => {
@@ -427,9 +555,33 @@
             }
         });
 
+        // History manager for teacher in test mode
+        const teacherHistoryManager = createHistoryManager({
+            getState: () => ({ teacherLines, teacherVertices }),
+            setState: (state) => {
+                teacherLines = state.teacherLines;
+                teacherVertices = state.teacherVertices;
+            },
+            onUpdate: redraw,
+            undoBtnId: 'teacherUndoBtn',
+            redoBtnId: 'teacherRedoBtn'
+        });
+
+        // History manager for student in test mode
+        const studentHistoryManager = createHistoryManager({
+            getState: () => ({ studentLines, studentVertices }),
+            setState: (state) => {
+                studentLines = state.studentLines;
+                studentVertices = state.studentVertices;
+            },
+            onUpdate: redraw,
+            undoBtnId: 'studentUndoBtn',
+            redoBtnId: 'studentRedoBtn'
+        });
+
         // LocalStorage settings
         const STORAGE_KEY = 'geometrie_osova_soumernost';
-        const DATA_VERSION = 1;
+        const DATA_VERSION = 2; // v2: logical coordinates (X=0 at axis, Y=0 at bottom)
 
         // Save state to localStorage
         function saveState() {
@@ -477,7 +629,7 @@
             }
         }
 
-        // Draw the grid with axis of symmetry
+        // Draw the grid with axis of symmetry and rulers
         function drawGridWithAxis() {
             drawGrid(ctx, canvas.width, canvas.height, gridSize);
 
@@ -495,6 +647,28 @@
             ctx.fillStyle = '#ff6b6b';
             ctx.font = 'bold 14px Arial';
             ctx.fillText('OSA', axisX - 15, 20);
+
+            // Draw rulers (small numbers on edges)
+            ctx.fillStyle = '#888';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Horizontal ruler (bottom) - shows logical X coords
+            const maxX = Math.floor((canvas.width - axisX) / gridSize);
+            for (let lx = -maxX; lx <= maxX; lx++) {
+                if (lx === 0) continue; // Skip 0 at axis
+                const cx = axisX + lx * gridSize;
+                ctx.fillText(lx.toString(), cx, canvas.height - 8);
+            }
+
+            // Vertical ruler (left) - shows logical Y coords
+            ctx.textAlign = 'right';
+            const maxY = Math.floor(canvas.height / gridSize);
+            for (let ly = 1; ly <= maxY; ly++) {
+                const cy = canvas.height - ly * gridSize;
+                ctx.fillText(ly.toString(), 12, cy);
+            }
         }
 
         // Draw all elements
@@ -502,78 +676,150 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             drawGridWithAxis();
 
-            // Draw original lines
-            lines.forEach(line => {
-                drawLine(ctx, line.x1, line.y1, line.x2, line.y2, '#667eea');
-            });
+            if (mainMode === 'free') {
+                // FREE MODE
+                // Draw original lines (convert logical to canvas)
+                lines.forEach(line => {
+                    const p1 = logicalToCanvas(line.x1, line.y1);
+                    const p2 = logicalToCanvas(line.x2, line.y2);
+                    drawLine(ctx, p1.x, p1.y, p2.x, p2.y, '#667eea');
+                });
 
-            // Draw mirrored lines
-            mirroredLines.forEach(line => {
-                drawLine(ctx, line.x1, line.y1, line.x2, line.y2, '#28a745');
-            });
+                // Draw mirrored lines (convert logical to canvas)
+                mirroredLines.forEach(line => {
+                    const p1 = logicalToCanvas(line.x1, line.y1);
+                    const p2 = logicalToCanvas(line.x2, line.y2);
+                    drawLine(ctx, p1.x, p1.y, p2.x, p2.y, '#28a745');
+                });
 
-            // Draw original vertices with letters
-            vertices.forEach((v, index) => {
-                drawVertex(ctx, v.x, v.y, letters[index % letters.length]);
-            });
+                // Draw original vertices with letters (convert logical to canvas)
+                vertices.forEach((v, index) => {
+                    const p = logicalToCanvas(v.x, v.y);
+                    drawVertex(ctx, p.x, p.y, letters[index % letters.length]);
+                });
 
-            // Draw mirrored vertices with letters (A', B', ...)
-            mirroredVertices.forEach((v, index) => {
-                drawVertex(ctx, v.x, v.y, letters[index % letters.length] + "'", '#90EE90', '#28a745');
-            });
+                // Draw mirrored vertices with letters (A', B', ...)
+                mirroredVertices.forEach((v, index) => {
+                    const p = logicalToCanvas(v.x, v.y);
+                    drawVertex(ctx, p.x, p.y, letters[index % letters.length] + "'", '#90EE90', '#28a745');
+                });
+            } else {
+                // TEST MODE
+                // Always draw teacher's shape (blue)
+                teacherLines.forEach(line => {
+                    const p1 = logicalToCanvas(line.x1, line.y1);
+                    const p2 = logicalToCanvas(line.x2, line.y2);
+                    drawLine(ctx, p1.x, p1.y, p2.x, p2.y, '#667eea');
+                });
 
-            // Draw line preview while drawing
+                teacherVertices.forEach((v, index) => {
+                    const p = logicalToCanvas(v.x, v.y);
+                    drawVertex(ctx, p.x, p.y, letters[index % letters.length]);
+                });
+
+                // Draw student's attempt (orange) - only in student role or after verification
+                if (testRole === 'student' || isVerified) {
+                    studentLines.forEach(line => {
+                        const p1 = logicalToCanvas(line.x1, line.y1);
+                        const p2 = logicalToCanvas(line.x2, line.y2);
+                        drawLine(ctx, p1.x, p1.y, p2.x, p2.y, '#ff9800');
+                    });
+
+                    studentVertices.forEach((v, index) => {
+                        const p = logicalToCanvas(v.x, v.y);
+                        drawVertex(ctx, p.x, p.y, letters[index % letters.length] + "'", '#ffcc80', '#ff9800');
+                    });
+                }
+
+                // Draw correct solution (green with transparency) - only after verification
+                if (isVerified) {
+                    ctx.globalAlpha = 0.6;
+                    correctMirrorLines.forEach(line => {
+                        const p1 = logicalToCanvas(line.x1, line.y1);
+                        const p2 = logicalToCanvas(line.x2, line.y2);
+                        drawLine(ctx, p1.x, p1.y, p2.x, p2.y, '#28a745', 5);
+                    });
+
+                    correctMirrorVertices.forEach((v, index) => {
+                        const p = logicalToCanvas(v.x, v.y);
+                        drawVertex(ctx, p.x, p.y, letters[index % letters.length] + "'", 'rgba(40, 167, 69, 0.8)', '#28a745');
+                    });
+                    ctx.globalAlpha = 1.0;
+                }
+            }
+
+            // Draw line preview while drawing (preview uses canvas coords)
             if (isDrawing && currentMode === 'draw') {
-                drawPreviewLine(ctx, startX, startY, previewX, previewY, '#667eea');
+                const previewColor = (mainMode === 'test' && testRole === 'student') ? '#ff9800' : '#667eea';
+                drawPreviewLine(ctx, startX, startY, previewX, previewY, previewColor);
+            }
+        }
+
+        // Get current lines/vertices arrays based on mode
+        function getCurrentArrays() {
+            if (mainMode === 'free') {
+                return { lines, vertices, historyMgr: historyManager };
+            } else if (testRole === 'teacher') {
+                return { lines: teacherLines, vertices: teacherVertices, historyMgr: teacherHistoryManager };
+            } else {
+                return { lines: studentLines, vertices: studentVertices, historyMgr: studentHistoryManager };
             }
         }
 
         // Mouse event handlers
         canvas.addEventListener('mousedown', (e) => {
+            // Don't allow drawing after verification in test mode
+            if (mainMode === 'test' && isVerified) return;
+
             const pos = getMousePos(e, canvas);
             const snapped = snapToGrid(pos.x, pos.y, gridSize);
+            const { lines: currentLines, vertices: currentVertices, historyMgr } = getCurrentArrays();
 
             if (currentMode === 'draw') {
-                // Allow drawing anywhere (except on the axis itself)
-                if (snapped.x !== axisX) {
-                    isDrawing = true;
-                    startX = snapped.x;
-                    startY = snapped.y;
-                    previewX = snapped.x;
-                    previewY = snapped.y;
+                // Allow drawing anywhere
+                isDrawing = true;
+                startX = snapped.x;
+                startY = snapped.y;
+                previewX = snapped.x;
+                previewY = snapped.y;
+                redraw();
+            } else if (currentMode === 'vertex') {
+                // Convert to logical coords for storage
+                const logical = canvasToLogical(snapped.x, snapped.y);
+                // Check if vertex already exists at this position
+                const exists = currentVertices.some(v => v.x === logical.x && v.y === logical.y);
+                if (!exists) {
+                    currentVertices.push({ x: logical.x, y: logical.y });
+                    historyMgr.push();
+                    if (mainMode === 'free') saveState();
                     redraw();
                 }
-            } else if (currentMode === 'vertex') {
-                // Allow vertices anywhere (except on the axis itself)
-                if (snapped.x !== axisX) {
-                    // Check if vertex already exists at this position
-                    const exists = vertices.some(v => v.x === snapped.x && v.y === snapped.y);
-                    if (!exists) {
-                        vertices.push({ x: snapped.x, y: snapped.y });
-                        historyManager.push();
-                        saveState();
-                        redraw();
-                    }
-                }
             } else if (currentMode === 'erase') {
-                // Erase nearby elements
+                // Erase nearby elements (compare in canvas coords)
 
-                // Erase lines
-                lines = lines.filter(line => {
-                    const midX = (line.x1 + line.x2) / 2;
-                    const midY = (line.y1 + line.y2) / 2;
+                // Erase lines (convert to canvas for distance check)
+                const linesToKeep = currentLines.filter(line => {
+                    const p1 = logicalToCanvas(line.x1, line.y1);
+                    const p2 = logicalToCanvas(line.x2, line.y2);
+                    const midX = (p1.x + p2.x) / 2;
+                    const midY = (p1.y + p2.y) / 2;
                     const dist = Math.sqrt((pos.x - midX) ** 2 + (pos.y - midY) ** 2);
                     return dist > eraseRadius;
                 });
+                currentLines.length = 0;
+                currentLines.push(...linesToKeep);
 
-                // Erase vertices
-                vertices = vertices.filter(v => {
-                    const dist = Math.sqrt((pos.x - v.x) ** 2 + (pos.y - v.y) ** 2);
+                // Erase vertices (convert to canvas for distance check)
+                const verticesToKeep = currentVertices.filter(v => {
+                    const p = logicalToCanvas(v.x, v.y);
+                    const dist = Math.sqrt((pos.x - p.x) ** 2 + (pos.y - p.y) ** 2);
                     return dist > eraseRadius;
                 });
+                currentVertices.length = 0;
+                currentVertices.push(...verticesToKeep);
 
-                historyManager.push();
-                saveState();
+                historyMgr.push();
+                if (mainMode === 'free') saveState();
                 redraw();
             }
         });
@@ -584,11 +830,9 @@
             const pos = getMousePos(e, canvas);
             const snapped = snapToGrid(pos.x, pos.y, gridSize);
 
-            // Update preview position (anywhere except on axis)
-            if (snapped.x !== axisX) {
-                previewX = snapped.x;
-                previewY = snapped.y;
-            }
+            // Update preview position
+            previewX = snapped.x;
+            previewY = snapped.y;
             redraw();
         });
 
@@ -596,20 +840,23 @@
             if (isDrawing && currentMode === 'draw') {
                 const pos = getMousePos(e, canvas);
                 const snapped = snapToGrid(pos.x, pos.y, gridSize);
-                // Use snapped position if not on axis, otherwise use last preview
-                const endX = snapped.x !== axisX ? snapped.x : previewX;
-                const endY = snapped.x !== axisX ? snapped.y : previewY;
+                const endX = snapped.x;
+                const endY = snapped.y;
 
                 // Only create line if start and end are different
                 if (startX !== endX || startY !== endY) {
-                    lines.push({
-                        x1: startX,
-                        y1: startY,
-                        x2: endX,
-                        y2: endY
+                    const { lines: currentLines, historyMgr } = getCurrentArrays();
+                    // Convert to logical coords for storage
+                    const start = canvasToLogical(startX, startY);
+                    const end = canvasToLogical(endX, endY);
+                    currentLines.push({
+                        x1: start.x,
+                        y1: start.y,
+                        x2: end.x,
+                        y2: end.y
                     });
-                    historyManager.push();
-                    saveState();
+                    historyMgr.push();
+                    if (mainMode === 'free') saveState();
                 }
                 redraw();
             }
@@ -620,14 +867,18 @@
             if (isDrawing && currentMode === 'draw') {
                 // Create line with last preview position
                 if (startX !== previewX || startY !== previewY) {
-                    lines.push({
-                        x1: startX,
-                        y1: startY,
-                        x2: previewX,
-                        y2: previewY
+                    const { lines: currentLines, historyMgr } = getCurrentArrays();
+                    // Convert to logical coords for storage
+                    const start = canvasToLogical(startX, startY);
+                    const end = canvasToLogical(previewX, previewY);
+                    currentLines.push({
+                        x1: start.x,
+                        y1: start.y,
+                        x2: end.x,
+                        y2: end.y
                     });
-                    historyManager.push();
-                    saveState();
+                    historyMgr.push();
+                    if (mainMode === 'free') saveState();
                 }
                 redraw();
             }
@@ -652,17 +903,17 @@
             });
         });
 
-        // Mirror function
+        // Mirror function - with logical coords, mirroring is simply negating x
         function mirror() {
             mirroredLines = lines.map(line => ({
-                x1: 2 * axisX - line.x1,
+                x1: -line.x1,
                 y1: line.y1,
-                x2: 2 * axisX - line.x2,
+                x2: -line.x2,
                 y2: line.y2
             }));
 
             mirroredVertices = vertices.map(v => ({
-                x: 2 * axisX - v.x,
+                x: -v.x,
                 y: v.y
             }));
 
@@ -697,24 +948,152 @@
             redraw();
         });
 
+        // ===============================
+        // MODE SWITCHING FUNCTIONS
+        // ===============================
+
+        function switchMainMode(mode) {
+            mainMode = mode;
+            isVerified = false;
+
+            // Update UI
+            document.querySelectorAll('.main-mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+
+            // Show/hide controls
+            document.getElementById('freeControls').style.display = mode === 'free' ? 'flex' : 'none';
+            document.getElementById('testRoleSelector').style.display = mode === 'test' ? 'flex' : 'none';
+
+            if (mode === 'test') {
+                testRole = 'teacher';
+                updateTestRoleUI();
+            } else {
+                document.getElementById('teacherControls').style.display = 'none';
+                document.getElementById('studentControls').style.display = 'none';
+            }
+
+            redraw();
+        }
+
+        function switchTestRole(role) {
+            testRole = role;
+            isVerified = false;
+            updateTestRoleUI();
+            redraw();
+        }
+
+        function updateTestRoleUI() {
+            document.querySelectorAll('.test-role-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.role === testRole);
+            });
+
+            document.getElementById('teacherControls').style.display = testRole === 'teacher' ? 'flex' : 'none';
+            document.getElementById('studentControls').style.display = testRole === 'student' ? 'flex' : 'none';
+        }
+
+        // Verify student's answer
+        function verifyStudent() {
+            // Calculate correct mirror of teacher's shape
+            correctMirrorLines = teacherLines.map(line => ({
+                x1: -line.x1,
+                y1: line.y1,
+                x2: -line.x2,
+                y2: line.y2
+            }));
+
+            correctMirrorVertices = teacherVertices.map(v => ({
+                x: -v.x,
+                y: v.y
+            }));
+
+            isVerified = true;
+            redraw();
+        }
+
+        // Reset student's attempt (keep teacher's shape)
+        function resetStudentAttempt() {
+            studentLines = [];
+            studentVertices = [];
+            correctMirrorLines = [];
+            correctMirrorVertices = [];
+            isVerified = false;
+            studentHistoryManager.clear();
+            studentHistoryManager.push();
+            redraw();
+        }
+
+        // Reset everything (new task)
+        function resetTestTask() {
+            teacherLines = [];
+            teacherVertices = [];
+            studentLines = [];
+            studentVertices = [];
+            correctMirrorLines = [];
+            correctMirrorVertices = [];
+            isVerified = false;
+            testRole = 'teacher';
+            teacherHistoryManager.clear();
+            teacherHistoryManager.push();
+            studentHistoryManager.clear();
+            updateTestRoleUI();
+            redraw();
+        }
+
+        // Main mode button handlers
+        document.querySelectorAll('.main-mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchMainMode(btn.dataset.mode));
+        });
+
+        // Test role button handlers
+        document.querySelectorAll('.test-role-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTestRole(btn.dataset.role));
+        });
+
+        // Teacher controls
+        document.getElementById('teacherUndoBtn').addEventListener('click', () => teacherHistoryManager.undo());
+        document.getElementById('teacherRedoBtn').addEventListener('click', () => teacherHistoryManager.redo());
+        document.getElementById('teacherDoneBtn').addEventListener('click', () => {
+            if (teacherLines.length > 0 || teacherVertices.length > 0) {
+                // Clear student data and history before switching
+                studentLines = [];
+                studentVertices = [];
+                studentHistoryManager.clear();
+                studentHistoryManager.push(); // Initial empty state for student
+                switchTestRole('student');
+            }
+        });
+        document.getElementById('teacherClearBtn').addEventListener('click', resetTestTask);
+
+        // Student controls
+        document.getElementById('studentUndoBtn').addEventListener('click', () => studentHistoryManager.undo());
+        document.getElementById('studentRedoBtn').addEventListener('click', () => studentHistoryManager.redo());
+        document.getElementById('verifyBtn').addEventListener('click', verifyStudent);
+        document.getElementById('resetAttemptBtn').addEventListener('click', resetStudentAttempt);
+        document.getElementById('newTaskBtn').addEventListener('click', resetTestTask);
+
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
             if (e.ctrlKey || e.metaKey) {
+                const { historyMgr } = getCurrentArrays();
                 if (e.key === 'z' && !e.shiftKey) {
                     e.preventDefault();
-                    historyManager.undo();
+                    historyMgr.undo();
                 } else if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) {
                     e.preventDefault();
-                    historyManager.redo();
+                    historyMgr.redo();
                 }
             }
         });
 
         // Load saved state and initial draw
         loadState();
-        historyManager.push(); // Initial state
+        historyManager.push(); // Initial state for free mode
+        teacherHistoryManager.push(); // Initial state for teacher
         redraw();
         historyManager.updateButtons();
+        teacherHistoryManager.updateButtons();
+        studentHistoryManager.updateButtons();
     </script>
 </body>
 </html>
