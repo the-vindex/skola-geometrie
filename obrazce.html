@@ -806,19 +806,7 @@
         function sortVerticesCounterClockwise(vertexIndices) {
             const verts = vertexIndices.map(i => ({ index: i, ...vertices[i] }));
 
-            // Find centroid
-            const cx = verts.reduce((sum, v) => sum + v.x, 0) / verts.length;
-            const cy = verts.reduce((sum, v) => sum + v.y, 0) / verts.length;
-
-            // Sort by angle (counter-clockwise from positive x-axis)
-            // Note: canvas y is inverted, so we negate for proper CCW
-            verts.sort((a, b) => {
-                const angleA = Math.atan2(-(a.y - cy), a.x - cx);
-                const angleB = Math.atan2(-(b.y - cy), b.x - cx);
-                return angleA - angleB;
-            });
-
-            // Find bottom-left vertex (max y, then min x)
+            // Find bottom-left vertex (max y, then min x) in canvas coordinates
             let bottomLeftIdx = 0;
             for (let i = 1; i < verts.length; i++) {
                 if (verts[i].y > verts[bottomLeftIdx].y ||
@@ -827,9 +815,32 @@
                 }
             }
 
-            // Rotate to start from bottom-left
-            const result = [...verts.slice(bottomLeftIdx), ...verts.slice(0, bottomLeftIdx)];
-            return result.map(v => v.index);
+            // Rotate to start from bottom-left (keep original cycle order from edges)
+            const rotated = [...verts.slice(bottomLeftIdx), ...verts.slice(0, bottomLeftIdx)];
+
+            // Check if we're going counter-clockwise using cross product
+            // For canvas (y grows down), CCW means positive cross product
+            const p0 = rotated[0];
+            const p1 = rotated[1];
+            const p2 = rotated[2 % rotated.length];
+
+            // Vector from p0 to p1
+            const v1x = p1.x - p0.x;
+            const v1y = p1.y - p0.y;
+            // Vector from p0 to p2
+            const v2x = p2.x - p0.x;
+            const v2y = p2.y - p0.y;
+
+            // Cross product (z component)
+            const cross = v1x * v2y - v1y * v2x;
+
+            // If cross < 0, we're going clockwise, so reverse (skip first element)
+            if (cross < 0) {
+                const reversed = [rotated[0], ...rotated.slice(1).reverse()];
+                return reversed.map(v => v.index);
+            }
+
+            return rotated.map(v => v.index);
         }
 
         // Get edges of a shape in order
