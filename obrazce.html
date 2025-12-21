@@ -604,13 +604,12 @@
             } else if (currentMode === 'vertex') {
                 const exists = vertices.some(v => v.x === snapped.x && v.y === snapped.y);
                 if (!exists) {
-                    pushHistory();
                     vertices.push({ x: snapped.x, y: snapped.y });
+                    pushHistory();
                     saveState();
                     redraw();
                 }
             } else if (currentMode === 'erase') {
-                pushHistory();
                 shapeLines = shapeLines.filter(line => {
                     const midX = (line.x1 + line.x2) / 2;
                     const midY = (line.y1 + line.y2) / 2;
@@ -630,6 +629,7 @@
                     return dist > eraseRadius;
                 });
 
+                pushHistory();
                 saveState();
                 redraw();
             }
@@ -654,13 +654,13 @@
                 const endY = snapped.y;
 
                 if (startX !== endX || startY !== endY) {
-                    pushHistory();
                     const line = { x1: startX, y1: startY, x2: endX, y2: endY };
                     if (currentMode === 'draw') {
                         shapeLines.push(line);
                     } else {
                         segments.push(line);
                     }
+                    pushHistory();
                     saveState();
                 }
                 redraw();
@@ -671,13 +671,13 @@
         canvas.addEventListener('mouseleave', () => {
             if (isDrawing && (currentMode === 'draw' || currentMode === 'segment')) {
                 if (startX !== previewX || startY !== previewY) {
-                    pushHistory();
                     const line = { x1: startX, y1: startY, x2: previewX, y2: previewY };
                     if (currentMode === 'draw') {
                         shapeLines.push(line);
                     } else {
                         segments.push(line);
                     }
+                    pushHistory();
                     saveState();
                 }
                 redraw();
@@ -954,10 +954,10 @@
         document.getElementById('redoBtn').addEventListener('click', redo);
 
         document.getElementById('clearAllBtn').addEventListener('click', () => {
-            pushHistory();
             shapeLines = [];
             vertices = [];
             segments = [];
+            pushHistory();
             saveState();
             redraw();
             output.innerHTML = '<div class="empty-state">Nakresli obrazec, označ vrcholy a klikni na "Analyzovat obrazce"</div>';
