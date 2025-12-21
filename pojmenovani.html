@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometrie pro 3. třídu - Obrazce a úsečky</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1000px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .box {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .box h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            text-align: center;
+        }
+
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        canvas {
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            cursor: crosshair;
+            background: white;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ee5a5a;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            background: white;
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .mode-btn:hover {
+            background: #f0f4ff;
+        }
+
+        .mode-btn.active:hover {
+            background: #5a6fd6;
+        }
+
+        .instructions {
+            background: #fff9e6;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            border-left: 4px solid #ffc107;
+        }
+
+        .instructions h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .instructions p {
+            color: #856404;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .legend {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+
+        .legend-color.shape {
+            background: #667eea;
+        }
+
+        .legend-color.segment {
+            background: #e91e63;
+        }
+
+        .legend-color.vertex {
+            background: #ffc107;
+            border-radius: 50%;
+        }
+
+        .output-box {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .output-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .output-section h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .output-section h4 {
+            color: #495057;
+            margin: 10px 0 5px 0;
+            font-size: 1rem;
+        }
+
+        .output-section p, .output-section ul {
+            color: #495057;
+            line-height: 1.8;
+        }
+
+        .output-section ul {
+            margin-left: 20px;
+        }
+
+        .output-section .shape-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #667eea;
+            margin: 5px 0;
+        }
+
+        .output-section .match {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .output-section .no-match {
+            color: #dc3545;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+            font-style: italic;
+        }
+
+        .nav-menu {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-menu a {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            border-radius: 20px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .nav-menu a:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .nav-menu a.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Obrazce a úsečky</h1>
+            <p>Geometrie pro 3. třídu základní školy</p>
+            <nav class="nav-menu">
+                <a href="index.html">Osová souměrnost</a>
+                <a href="pojmenovani.html" class="active">Obrazce a úsečky</a>
+            </nav>
+        </header>
+
+        <div class="content">
+            <div class="box">
+                <h2>Nakresli obrazec</h2>
+
+                <div class="mode-selector">
+                    <button class="mode-btn active" data-mode="draw">Kreslit obrazec</button>
+                    <button class="mode-btn" data-mode="vertex">Označit vrcholy</button>
+                    <button class="mode-btn" data-mode="segment">Kreslit úsečky</button>
+                    <button class="mode-btn" data-mode="erase">Guma</button>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="canvas" width="600" height="450"></canvas>
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-primary btn-small" id="undoBtn" title="Zpět (Ctrl+Z)">↶ Zpět</button>
+                    <button class="btn btn-primary btn-small" id="redoBtn" title="Znovu (Ctrl+Y)">↷ Znovu</button>
+                    <button class="btn btn-primary" id="analyzeBtn">Analyzovat obrazce</button>
+                    <button class="btn btn-danger" id="clearAllBtn">Smazat vše</button>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color shape"></div>
+                        <span>Hrany obrazce</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color segment"></div>
+                        <span>Volné úsečky</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color vertex"></div>
+                        <span>Vrcholy</span>
+                    </div>
+                </div>
+
+                <div class="instructions">
+                    <h3>Jak na to?</h3>
+                    <p>
+                        1. Nakresli obrazec pomocí čar (např. trojúhelník nebo čtverec).<br>
+                        2. Označ vrcholy kliknutím na rohy obrazce.<br>
+                        3. Volitelně nakresli úsečky (růžové) a zjisti, které patří k obrazci.<br>
+                        4. Klikni na "Analyzovat obrazce" pro výpis pojmenování.
+                    </p>
+                </div>
+            </div>
+
+            <div class="box output-box">
+                <h2>Výsledky analýzy</h2>
+                <div id="output">
+                    <div class="empty-state">
+                        Nakresli obrazec, označ vrcholy a klikni na "Analyzovat obrazce"
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const output = document.getElementById('output');
+
+        // Grid settings
+        const gridSize = 20;
+
+        // Drawing state
+        let isDrawing = false;
+        let startX = 0;
+        let startY = 0;
+        let previewX = 0;
+        let previewY = 0;
+        let currentMode = 'draw';
+
+        // Store drawn elements
+        let shapeLines = [];      // Lines forming shapes (blue)
+        let vertices = [];         // Marked vertices
+        let segments = [];         // Free segments (pink)
+
+        // Undo/Redo history
+        let history = [];
+        let historyIndex = -1;
+        const MAX_HISTORY = 50;
+
+        function pushHistory() {
+            // Remove any redo states
+            history = history.slice(0, historyIndex + 1);
+            // Add current state
+            history.push({
+                shapeLines: JSON.parse(JSON.stringify(shapeLines)),
+                vertices: JSON.parse(JSON.stringify(vertices)),
+                segments: JSON.parse(JSON.stringify(segments))
+            });
+            // Limit history size
+            if (history.length > MAX_HISTORY) {
+                history.shift();
+            } else {
+                historyIndex++;
+            }
+            updateUndoRedoButtons();
+        }
+
+        function undo() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                restoreFromHistory();
+            }
+        }
+
+        function redo() {
+            if (historyIndex < history.length - 1) {
+                historyIndex++;
+                restoreFromHistory();
+            }
+        }
+
+        function restoreFromHistory() {
+            const state = history[historyIndex];
+            shapeLines = JSON.parse(JSON.stringify(state.shapeLines));
+            vertices = JSON.parse(JSON.stringify(state.vertices));
+            segments = JSON.parse(JSON.stringify(state.segments));
+            saveState();
+            redraw();
+            updateUndoRedoButtons();
+        }
+
+        function updateUndoRedoButtons() {
+            document.getElementById('undoBtn').disabled = historyIndex <= 0;
+            document.getElementById('redoBtn').disabled = historyIndex >= history.length - 1;
+        }
+
+        // Eraser settings
+        const eraseRadius = 10;
+        const eraserCursor = `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="${eraseRadius * 2}" height="${eraseRadius * 2}"><circle cx="${eraseRadius}" cy="${eraseRadius}" r="${eraseRadius - 1}" fill="rgba(255,107,107,0.3)" stroke="%23ff6b6b" stroke-width="2"/></svg>') ${eraseRadius} ${eraseRadius}, auto`;
+
+        // Letters for vertices
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+        // LocalStorage settings
+        const STORAGE_KEY = 'geometrie_pojmenovani';
+        const DATA_VERSION = 1;
+
+        // Save state to localStorage
+        function saveState() {
+            const data = {
+                version: DATA_VERSION,
+                shapeLines: shapeLines,
+                vertices: vertices,
+                segments: segments
+            };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {
+                console.warn('Nelze uložit do localStorage:', e);
+            }
+        }
+
+        // Load state from localStorage
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (!saved) return false;
+
+                const data = JSON.parse(saved);
+
+                if (data.version !== DATA_VERSION) {
+                    localStorage.removeItem(STORAGE_KEY);
+                    return false;
+                }
+
+                shapeLines = data.shapeLines || [];
+                vertices = data.vertices || [];
+                segments = data.segments || [];
+
+                return true;
+            } catch (e) {
+                console.warn('Nelze načíst z localStorage:', e);
+                return false;
+            }
+        }
+
+        // Snap to grid
+        function snapToGrid(x, y) {
+            return {
+                x: Math.round(x / gridSize) * gridSize,
+                y: Math.round(y / gridSize) * gridSize
+            };
+        }
+
+        // Draw the grid
+        function drawGrid() {
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 1;
+
+            for (let x = 0; x <= canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+
+            for (let y = 0; y <= canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+
+        // Draw all elements
+        function redraw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+
+            // Draw shape lines (blue)
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            shapeLines.forEach(line => {
+                ctx.beginPath();
+                ctx.moveTo(line.x1, line.y1);
+                ctx.lineTo(line.x2, line.y2);
+                ctx.stroke();
+            });
+
+            // Draw free segments (pink)
+            ctx.strokeStyle = '#e91e63';
+            ctx.lineWidth = 3;
+            segments.forEach(seg => {
+                ctx.beginPath();
+                ctx.moveTo(seg.x1, seg.y1);
+                ctx.lineTo(seg.x2, seg.y2);
+                ctx.stroke();
+            });
+
+            // Draw vertices with letters
+            vertices.forEach((v, index) => {
+                ctx.fillStyle = '#ffc107';
+                ctx.beginPath();
+                ctx.arc(v.x, v.y, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#e0a800';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                const letter = letters[index % letters.length];
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(letter, v.x, v.y);
+            });
+
+            // Draw preview line while drawing
+            if (isDrawing && (currentMode === 'draw' || currentMode === 'segment')) {
+                ctx.strokeStyle = currentMode === 'draw' ? '#667eea' : '#e91e63';
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(previewX, previewY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = currentMode === 'draw' ? '#667eea' : '#e91e63';
+                ctx.beginPath();
+                ctx.arc(startX, startY, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(previewX, previewY, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Get mouse position on canvas
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        // Mouse event handlers
+        canvas.addEventListener('mousedown', (e) => {
+            const pos = getMousePos(e);
+            const snapped = snapToGrid(pos.x, pos.y);
+
+            if (currentMode === 'draw' || currentMode === 'segment') {
+                isDrawing = true;
+                startX = snapped.x;
+                startY = snapped.y;
+                previewX = snapped.x;
+                previewY = snapped.y;
+                redraw();
+            } else if (currentMode === 'vertex') {
+                const exists = vertices.some(v => v.x === snapped.x && v.y === snapped.y);
+                if (!exists) {
+                    pushHistory();
+                    vertices.push({ x: snapped.x, y: snapped.y });
+                    pushHistory();
+                    saveState();
+                    redraw();
+                }
+            } else if (currentMode === 'erase') {
+                pushHistory();
+                shapeLines = shapeLines.filter(line => {
+                    const midX = (line.x1 + line.x2) / 2;
+                    const midY = (line.y1 + line.y2) / 2;
+                    const dist = Math.sqrt((pos.x - midX) ** 2 + (pos.y - midY) ** 2);
+                    return dist > eraseRadius;
+                });
+
+                segments = segments.filter(seg => {
+                    const midX = (seg.x1 + seg.x2) / 2;
+                    const midY = (seg.y1 + seg.y2) / 2;
+                    const dist = Math.sqrt((pos.x - midX) ** 2 + (pos.y - midY) ** 2);
+                    return dist > eraseRadius;
+                });
+
+                vertices = vertices.filter(v => {
+                    const dist = Math.sqrt((pos.x - v.x) ** 2 + (pos.y - v.y) ** 2);
+                    return dist > eraseRadius;
+                });
+
+                pushHistory();
+                saveState();
+                redraw();
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing || (currentMode !== 'draw' && currentMode !== 'segment')) return;
+
+            const pos = getMousePos(e);
+            const snapped = snapToGrid(pos.x, pos.y);
+
+            previewX = snapped.x;
+            previewY = snapped.y;
+            redraw();
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            if (isDrawing && (currentMode === 'draw' || currentMode === 'segment')) {
+                const pos = getMousePos(e);
+                const snapped = snapToGrid(pos.x, pos.y);
+                const endX = snapped.x;
+                const endY = snapped.y;
+
+                if (startX !== endX || startY !== endY) {
+                    pushHistory();
+                    const line = { x1: startX, y1: startY, x2: endX, y2: endY };
+                    if (currentMode === 'draw') {
+                        shapeLines.push(line);
+                    } else {
+                        segments.push(line);
+                    }
+                    pushHistory();
+                    saveState();
+                }
+                redraw();
+            }
+            isDrawing = false;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            if (isDrawing && (currentMode === 'draw' || currentMode === 'segment')) {
+                if (startX !== previewX || startY !== previewY) {
+                    pushHistory();
+                    const line = { x1: startX, y1: startY, x2: previewX, y2: previewY };
+                    if (currentMode === 'draw') {
+                        shapeLines.push(line);
+                    } else {
+                        segments.push(line);
+                    }
+                    pushHistory();
+                    saveState();
+                }
+                redraw();
+            }
+            isDrawing = false;
+        });
+
+        // Mode selection
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMode = btn.dataset.mode;
+
+                if (currentMode === 'erase') {
+                    canvas.style.cursor = eraserCursor;
+                } else if (currentMode === 'vertex') {
+                    canvas.style.cursor = 'pointer';
+                } else {
+                    canvas.style.cursor = 'crosshair';
+                }
+            });
+        });
+
+        // ============ ANALYSIS FUNCTIONS ============
+
+        // Find connected shapes from vertices and lines
+        function findShapes() {
+            if (vertices.length < 3) return [];
+
+            // Build adjacency map: which vertices are connected by lines
+            const adjacency = new Map();
+            vertices.forEach((v, i) => adjacency.set(i, new Set()));
+
+            // Check if a line connects two vertices
+            function lineConnectsVertices(line, v1, v2) {
+                const eps = gridSize / 2;
+                const connects1to2 = (
+                    Math.abs(line.x1 - v1.x) < eps && Math.abs(line.y1 - v1.y) < eps &&
+                    Math.abs(line.x2 - v2.x) < eps && Math.abs(line.y2 - v2.y) < eps
+                );
+                const connects2to1 = (
+                    Math.abs(line.x1 - v2.x) < eps && Math.abs(line.y1 - v2.y) < eps &&
+                    Math.abs(line.x2 - v1.x) < eps && Math.abs(line.y2 - v1.y) < eps
+                );
+                return connects1to2 || connects2to1;
+            }
+
+            // Build edges from shape lines
+            const edges = [];
+            for (let i = 0; i < vertices.length; i++) {
+                for (let j = i + 1; j < vertices.length; j++) {
+                    for (const line of shapeLines) {
+                        if (lineConnectsVertices(line, vertices[i], vertices[j])) {
+                            adjacency.get(i).add(j);
+                            adjacency.get(j).add(i);
+                            edges.push({ from: i, to: j, line });
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Find connected components (closed polygons)
+            const visited = new Set();
+            const shapes = [];
+
+            function findCycle(start, current, path, visitedEdges) {
+                if (path.length > 2 && current === start) {
+                    return [...path];
+                }
+                if (path.length > vertices.length) return null;
+
+                for (const neighbor of adjacency.get(current)) {
+                    const edgeKey = Math.min(current, neighbor) + '-' + Math.max(current, neighbor);
+                    if (!visitedEdges.has(edgeKey)) {
+                        if (neighbor === start && path.length > 2) {
+                            return [...path];
+                        }
+                        if (!path.includes(neighbor)) {
+                            visitedEdges.add(edgeKey);
+                            const result = findCycle(start, neighbor, [...path, neighbor], visitedEdges);
+                            if (result) return result;
+                            visitedEdges.delete(edgeKey);
+                        }
+                    }
+                }
+                return null;
+            }
+
+            // Try to find cycles starting from each vertex
+            const foundShapes = new Set();
+            for (let i = 0; i < vertices.length; i++) {
+                if (adjacency.get(i).size >= 2) {
+                    const cycle = findCycle(i, i, [i], new Set());
+                    if (cycle && cycle.length >= 3) {
+                        // Normalize cycle (start from smallest index, consistent direction)
+                        const normalized = normalizeCycle(cycle);
+                        const key = normalized.join('-');
+                        if (!foundShapes.has(key)) {
+                            foundShapes.add(key);
+                            shapes.push(cycle);
+                        }
+                    }
+                }
+            }
+
+            return shapes;
+        }
+
+        function normalizeCycle(cycle) {
+            // Find minimum index
+            let minIdx = 0;
+            for (let i = 1; i < cycle.length; i++) {
+                if (cycle[i] < cycle[minIdx]) minIdx = i;
+            }
+            // Rotate to start from minimum
+            const rotated = [...cycle.slice(minIdx), ...cycle.slice(0, minIdx)];
+            // Check direction and reverse if needed for consistency
+            const reversed = [rotated[0], ...rotated.slice(1).reverse()];
+            // Return lexicographically smaller
+            return rotated.join(',') < reversed.join(',') ? rotated : reversed;
+        }
+
+        // Sort vertices counter-clockwise starting from bottom-left
+        function sortVerticesCounterClockwise(vertexIndices) {
+            const verts = vertexIndices.map(i => ({ index: i, ...vertices[i] }));
+
+            // Find centroid
+            const cx = verts.reduce((sum, v) => sum + v.x, 0) / verts.length;
+            const cy = verts.reduce((sum, v) => sum + v.y, 0) / verts.length;
+
+            // Sort by angle (counter-clockwise from positive x-axis)
+            // Note: canvas y is inverted, so we negate for proper CCW
+            verts.sort((a, b) => {
+                const angleA = Math.atan2(-(a.y - cy), a.x - cx);
+                const angleB = Math.atan2(-(b.y - cy), b.x - cx);
+                return angleA - angleB;
+            });
+
+            // Find bottom-left vertex (max y, then min x)
+            let bottomLeftIdx = 0;
+            for (let i = 1; i < verts.length; i++) {
+                if (verts[i].y > verts[bottomLeftIdx].y ||
+                    (verts[i].y === verts[bottomLeftIdx].y && verts[i].x < verts[bottomLeftIdx].x)) {
+                    bottomLeftIdx = i;
+                }
+            }
+
+            // Rotate to start from bottom-left
+            const result = [...verts.slice(bottomLeftIdx), ...verts.slice(0, bottomLeftIdx)];
+            return result.map(v => v.index);
+        }
+
+        // Get edges of a shape in order
+        function getShapeEdges(sortedIndices) {
+            const edges = [];
+            for (let i = 0; i < sortedIndices.length; i++) {
+                const from = sortedIndices[i];
+                const to = sortedIndices[(i + 1) % sortedIndices.length];
+                // Sort edge vertices alphabetically
+                const fromLetter = letters[from];
+                const toLetter = letters[to];
+                const edgeName = fromLetter < toLetter ? fromLetter + toLetter : toLetter + fromLetter;
+                edges.push({
+                    name: edgeName,
+                    from: from,
+                    to: to,
+                    displayOrder: i
+                });
+            }
+            return edges;
+        }
+
+        // Check if a segment matches a shape edge
+        function segmentMatchesEdge(segment, v1, v2) {
+            const eps = gridSize / 2;
+            const matches1 = (
+                Math.abs(segment.x1 - v1.x) < eps && Math.abs(segment.y1 - v1.y) < eps &&
+                Math.abs(segment.x2 - v2.x) < eps && Math.abs(segment.y2 - v2.y) < eps
+            );
+            const matches2 = (
+                Math.abs(segment.x1 - v2.x) < eps && Math.abs(segment.y1 - v2.y) < eps &&
+                Math.abs(segment.x2 - v1.x) < eps && Math.abs(segment.y2 - v1.y) < eps
+            );
+            return matches1 || matches2;
+        }
+
+        // Analyze and display results
+        function analyze() {
+            const shapes = findShapes();
+
+            if (shapes.length === 0 && vertices.length < 3) {
+                output.innerHTML = '<div class="empty-state">Označ alespoň 3 vrcholy a spoj je čarami, aby vznikl obrazec.</div>';
+                return;
+            }
+
+            if (shapes.length === 0) {
+                output.innerHTML = '<div class="empty-state">Nenalezen žádný uzavřený obrazec. Ujisti se, že vrcholy jsou spojeny čarami do uzavřeného tvaru.</div>';
+                return;
+            }
+
+            let html = '';
+
+            shapes.forEach((shape, shapeIdx) => {
+                const sortedIndices = sortVerticesCounterClockwise(shape);
+                const shapeName = sortedIndices.map(i => letters[i]).join('');
+                const edges = getShapeEdges(sortedIndices);
+
+                // Sort edges alphabetically for display
+                const sortedEdges = [...edges].sort((a, b) => a.name.localeCompare(b.name));
+
+                html += `<div class="output-section">`;
+                html += `<h3>Obrazec ${shapeIdx + 1}</h3>`;
+                html += `<p class="shape-name">${shapeName}</p>`;
+                html += `<p><em>(${shape.length}-úhelník, pojmenování začíná od levého dolního vrcholu proti směru hodinových ručiček)</em></p>`;
+
+                html += `<h4>Hrany obrazce:</h4>`;
+                html += `<ul>`;
+                sortedEdges.forEach(edge => {
+                    html += `<li>${edge.name}</li>`;
+                });
+                html += `</ul>`;
+
+                // Check which free segments belong to this shape
+                if (segments.length > 0) {
+                    html += `<h4>Úsečky náležící obrazci:</h4>`;
+                    const matchingSegments = [];
+                    const nonMatchingSegments = [];
+
+                    segments.forEach((seg, segIdx) => {
+                        let matched = false;
+                        for (const edge of edges) {
+                            if (segmentMatchesEdge(seg, vertices[edge.from], vertices[edge.to])) {
+                                matchingSegments.push({ segment: seg, edge: edge.name, index: segIdx + 1 });
+                                matched = true;
+                                break;
+                            }
+                        }
+                        if (!matched) {
+                            nonMatchingSegments.push({ segment: seg, index: segIdx + 1 });
+                        }
+                    });
+
+                    if (matchingSegments.length > 0) {
+                        html += `<ul>`;
+                        matchingSegments.forEach(m => {
+                            html += `<li class="match">Úsečka ${m.index} = hrana ${m.edge} ✓</li>`;
+                        });
+                        html += `</ul>`;
+                    }
+
+                    if (nonMatchingSegments.length > 0) {
+                        html += `<p class="no-match">Úsečky nenáležící tomuto obrazci: `;
+                        html += nonMatchingSegments.map(m => m.index).join(', ');
+                        html += `</p>`;
+                    }
+
+                    if (matchingSegments.length === 0) {
+                        html += `<p class="no-match">Žádná z nakreslených úseček nenáleží tomuto obrazci.</p>`;
+                    }
+                }
+
+                html += `</div>`;
+            });
+
+            output.innerHTML = html;
+        }
+
+        // Button handlers
+        document.getElementById('analyzeBtn').addEventListener('click', analyze);
+
+        document.getElementById('undoBtn').addEventListener('click', undo);
+        document.getElementById('redoBtn').addEventListener('click', redo);
+
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            pushHistory();
+            shapeLines = [];
+            vertices = [];
+            segments = [];
+            pushHistory();
+            saveState();
+            redraw();
+            output.innerHTML = '<div class="empty-state">Nakresli obrazec, označ vrcholy a klikni na "Analyzovat obrazce"</div>';
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 'z' && !e.shiftKey) {
+                    e.preventDefault();
+                    undo();
+                } else if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) {
+                    e.preventDefault();
+                    redo();
+                }
+            }
+        });
+
+        // Load saved state and initial draw
+        loadState();
+        pushHistory(); // Initial state
+        redraw();
+        updateUndoRedoButtons();
+    </script>
+</body>
+</html>

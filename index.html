@@ -253,6 +253,33 @@
             background: #ffc107;
             border-radius: 50%;
         }
+
+        .nav-menu {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-menu a {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            border-radius: 20px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .nav-menu a:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .nav-menu a.active {
+            background: white;
+            color: #667eea;
+        }
     </style>
 </head>
 <body>
@@ -260,6 +287,10 @@
         <header>
             <h1>Osová souměrnost</h1>
             <p>Geometrie pro 3. třídu základní školy</p>
+            <nav class="nav-menu">
+                <a href="index.html" class="active">Osová souměrnost</a>
+                <a href="pojmenovani.html">Obrazce a úsečky</a>
+            </nav>
         </header>
 
         <div class="content">
