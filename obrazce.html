@@ -807,11 +807,17 @@
         function sortVerticesCounterClockwise(vertexIndices) {
             const verts = vertexIndices.map(i => ({ index: i, ...vertices[i] }));
 
-            // Find bottom-left vertex (max y, then min x) in canvas coordinates
+            // Find bounding box
+            const minX = Math.min(...verts.map(v => v.x));
+            const maxY = Math.max(...verts.map(v => v.y));
+
+            // Find vertex closest to bottom-left corner of bounding box
             let bottomLeftIdx = 0;
-            for (let i = 1; i < verts.length; i++) {
-                if (verts[i].y > verts[bottomLeftIdx].y ||
-                    (verts[i].y === verts[bottomLeftIdx].y && verts[i].x < verts[bottomLeftIdx].x)) {
+            let minDist = Infinity;
+            for (let i = 0; i < verts.length; i++) {
+                const dist = Math.sqrt((verts[i].x - minX) ** 2 + (verts[i].y - maxY) ** 2);
+                if (dist < minDist) {
+                    minDist = dist;
                     bottomLeftIdx = i;
                 }
             }
