@@ -164,6 +164,11 @@
             background: #ee5a5a;
         }
 
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+
         .mode-selector {
             display: flex;
             gap: 10px;
@@ -340,6 +345,8 @@
                 </div>
 
                 <div class="controls">
+                    <button class="btn btn-primary btn-small" id="undoBtn" title="Zpět (Ctrl+Z)">↶ Zpět</button>
+                    <button class="btn btn-primary btn-small" id="redoBtn" title="Znovu (Ctrl+Y)">↷ Znovu</button>
                     <button class="btn btn-primary" id="mirrorBtn">Zrcadlit!</button>
                     <button class="btn btn-secondary" id="clearMirrorBtn">Smazat zrcadlo</button>
                     <button class="btn btn-danger" id="clearAllBtn">Smazat vše</button>
@@ -376,6 +383,9 @@
         </div>
     </div>
 
+    <script src="js/geometry.js"></script>
+    <script src="js/canvas-utils.js"></script>
+    <script src="js/history.js"></script>
     <script>
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
@@ -402,8 +412,20 @@
         let mirroredLines = [];
         let mirroredVertices = [];
 
-        // Letters for vertices
-        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        // Undo/Redo history
+        const historyManager = createHistoryManager({
+            getState: () => ({ lines, vertices, mirroredLines, mirroredVertices }),
+            setState: (state) => {
+                lines = state.lines;
+                vertices = state.vertices;
+                mirroredLines = state.mirroredLines;
+                mirroredVertices = state.mirroredVertices;
+            },
+            onUpdate: () => {
+                saveState();
+                redraw();
+            }
+        });
 
         // LocalStorage settings
         const STORAGE_KEY = 'geometrie_osova_soumernost';
@@ -455,34 +477,9 @@
             }
         }
 
-        // Snap to grid
-        function snapToGrid(x, y) {
-            return {
-                x: Math.round(x / gridSize) * gridSize,
-                y: Math.round(y / gridSize) * gridSize
-            };
-        }
-
-        // Draw the grid
-        function drawGrid() {
-            ctx.strokeStyle = '#e0e0e0';
-            ctx.lineWidth = 1;
-
-            // Vertical lines
-            for (let x = 0; x <= canvas.width; x += gridSize) {
-                ctx.beginPath();
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, canvas.height);
-                ctx.stroke();
-            }
-
-            // Horizontal lines
-            for (let y = 0; y <= canvas.height; y += gridSize) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(canvas.width, y);
-                ctx.stroke();
-            }
+        // Draw the grid with axis of symmetry
+        function drawGridWithAxis() {
+            drawGrid(ctx, canvas.width, canvas.height, gridSize);
 
             // Draw axis of symmetry
             ctx.strokeStyle = '#ff6b6b';
@@ -503,104 +500,38 @@
         // Draw all elements
         function redraw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            drawGrid();
+            drawGridWithAxis();
 
             // Draw original lines
-            ctx.strokeStyle = '#667eea';
-            ctx.lineWidth = 3;
-            ctx.lineCap = 'round';
             lines.forEach(line => {
-                ctx.beginPath();
-                ctx.moveTo(line.x1, line.y1);
-                ctx.lineTo(line.x2, line.y2);
-                ctx.stroke();
+                drawLine(ctx, line.x1, line.y1, line.x2, line.y2, '#667eea');
             });
 
             // Draw mirrored lines
-            ctx.strokeStyle = '#28a745';
             mirroredLines.forEach(line => {
-                ctx.beginPath();
-                ctx.moveTo(line.x1, line.y1);
-                ctx.lineTo(line.x2, line.y2);
-                ctx.stroke();
+                drawLine(ctx, line.x1, line.y1, line.x2, line.y2, '#28a745');
             });
 
             // Draw original vertices with letters
             vertices.forEach((v, index) => {
-                // Draw circle
-                ctx.fillStyle = '#ffc107';
-                ctx.beginPath();
-                ctx.arc(v.x, v.y, 12, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = '#e0a800';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-
-                // Draw letter
-                const letter = letters[index % letters.length];
-                ctx.fillStyle = '#000';
-                ctx.font = 'bold 14px Arial';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(letter, v.x, v.y);
+                drawVertex(ctx, v.x, v.y, letters[index % letters.length]);
             });
 
             // Draw mirrored vertices with letters (A', B', ...)
             mirroredVertices.forEach((v, index) => {
-                // Draw circle
-                ctx.fillStyle = '#90EE90';
-                ctx.beginPath();
-                ctx.arc(v.x, v.y, 12, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = '#28a745';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-
-                // Draw letter with prime symbol
-                const letter = letters[index % letters.length] + "'";
-                ctx.fillStyle = '#000';
-                ctx.font = 'bold 12px Arial';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(letter, v.x, v.y);
+                drawVertex(ctx, v.x, v.y, letters[index % letters.length] + "'", '#90EE90', '#28a745');
             });
 
             // Draw line preview while drawing
             if (isDrawing && currentMode === 'draw') {
-                ctx.strokeStyle = '#667eea';
-                ctx.lineWidth = 3;
-                ctx.lineCap = 'round';
-                ctx.setLineDash([5, 5]);
-                ctx.beginPath();
-                ctx.moveTo(startX, startY);
-                ctx.lineTo(previewX, previewY);
-                ctx.stroke();
-                ctx.setLineDash([]);
-
-                // Draw start and end point indicators
-                ctx.fillStyle = '#667eea';
-                ctx.beginPath();
-                ctx.arc(startX, startY, 5, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.beginPath();
-                ctx.arc(previewX, previewY, 5, 0, Math.PI * 2);
-                ctx.fill();
+                drawPreviewLine(ctx, startX, startY, previewX, previewY, '#667eea');
             }
-        }
-
-        // Get mouse position on canvas
-        function getMousePos(e) {
-            const rect = canvas.getBoundingClientRect();
-            return {
-                x: e.clientX - rect.left,
-                y: e.clientY - rect.top
-            };
         }
 
         // Mouse event handlers
         canvas.addEventListener('mousedown', (e) => {
-            const pos = getMousePos(e);
-            const snapped = snapToGrid(pos.x, pos.y);
+            const pos = getMousePos(e, canvas);
+            const snapped = snapToGrid(pos.x, pos.y, gridSize);
 
             if (currentMode === 'draw') {
                 // Allow drawing anywhere (except on the axis itself)
@@ -619,6 +550,7 @@
                     const exists = vertices.some(v => v.x === snapped.x && v.y === snapped.y);
                     if (!exists) {
                         vertices.push({ x: snapped.x, y: snapped.y });
+                        historyManager.push();
                         saveState();
                         redraw();
                     }
@@ -640,6 +572,7 @@
                     return dist > eraseRadius;
                 });
 
+                historyManager.push();
                 saveState();
                 redraw();
             }
@@ -648,8 +581,8 @@
         canvas.addEventListener('mousemove', (e) => {
             if (!isDrawing || currentMode !== 'draw') return;
 
-            const pos = getMousePos(e);
-            const snapped = snapToGrid(pos.x, pos.y);
+            const pos = getMousePos(e, canvas);
+            const snapped = snapToGrid(pos.x, pos.y, gridSize);
 
             // Update preview position (anywhere except on axis)
             if (snapped.x !== axisX) {
@@ -661,8 +594,8 @@
 
         canvas.addEventListener('mouseup', (e) => {
             if (isDrawing && currentMode === 'draw') {
-                const pos = getMousePos(e);
-                const snapped = snapToGrid(pos.x, pos.y);
+                const pos = getMousePos(e, canvas);
+                const snapped = snapToGrid(pos.x, pos.y, gridSize);
                 // Use snapped position if not on axis, otherwise use last preview
                 const endX = snapped.x !== axisX ? snapped.x : previewX;
                 const endY = snapped.x !== axisX ? snapped.y : previewY;
@@ -675,6 +608,7 @@
                         x2: endX,
                         y2: endY
                     });
+                    historyManager.push();
                     saveState();
                 }
                 redraw();
@@ -692,6 +626,7 @@
                         x2: previewX,
                         y2: previewY
                     });
+                    historyManager.push();
                     saveState();
                 }
                 redraw();
@@ -736,11 +671,18 @@
         }
 
         // Button handlers
-        document.getElementById('mirrorBtn').addEventListener('click', mirror);
+        document.getElementById('undoBtn').addEventListener('click', () => historyManager.undo());
+        document.getElementById('redoBtn').addEventListener('click', () => historyManager.redo());
+
+        document.getElementById('mirrorBtn').addEventListener('click', () => {
+            mirror();
+            historyManager.push();
+        });
 
         document.getElementById('clearMirrorBtn').addEventListener('click', () => {
             mirroredLines = [];
             mirroredVertices = [];
+            historyManager.push();
             saveState();
             redraw();
         });
@@ -750,13 +692,29 @@
             vertices = [];
             mirroredLines = [];
             mirroredVertices = [];
+            historyManager.push();
             saveState();
             redraw();
         });
 
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 'z' && !e.shiftKey) {
+                    e.preventDefault();
+                    historyManager.undo();
+                } else if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) {
+                    e.preventDefault();
+                    historyManager.redo();
+                }
+            }
+        });
+
         // Load saved state and initial draw
         loadState();
+        historyManager.push(); // Initial state
         redraw();
+        historyManager.updateButtons();
     </script>
 </body>
 </html>

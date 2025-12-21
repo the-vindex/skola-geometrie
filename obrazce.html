@@ -167,6 +167,61 @@
             line-height: 1.6;
         }
 
+        .theory-section {
+            background: #e8f4fd;
+            border-radius: 10px;
+            margin-top: 15px;
+            border-left: 4px solid #2196F3;
+        }
+
+        .theory-section summary {
+            padding: 12px 15px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #1565C0;
+            user-select: none;
+        }
+
+        .theory-section summary:hover {
+            background: rgba(33, 150, 243, 0.1);
+            border-radius: 10px 10px 0 0;
+        }
+
+        .theory-section[open] summary {
+            border-bottom: 1px solid rgba(33, 150, 243, 0.2);
+        }
+
+        .theory-content {
+            padding: 15px;
+        }
+
+        .theory-content h4 {
+            color: #1565C0;
+            margin: 15px 0 8px 0;
+            font-size: 1rem;
+        }
+
+        .theory-content h4:first-child {
+            margin-top: 0;
+        }
+
+        .theory-content p {
+            color: #37474F;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin: 8px 0;
+        }
+
+        .theory-content .example {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            color: #1565C0;
+            border: 1px solid rgba(33, 150, 243, 0.3);
+        }
+
         .legend {
             display: flex;
             gap: 15px;
@@ -358,6 +413,40 @@
                         4. Klikni na "Analyzovat obrazce" pro výpis pojmenování.
                     </p>
                 </div>
+
+                <details class="theory-section">
+                    <summary>Teorie: Úsečky a obrazce</summary>
+                    <div class="theory-content">
+                        <h4>Co je úsečka?</h4>
+                        <p>
+                            <strong>Úsečka</strong> je část přímky ohraničená dvěma body, které nazýváme <strong>krajní body</strong> (nebo koncové body).
+                            Úsečku pojmenováváme podle jejích krajních bodů, například úsečka AB.
+                        </p>
+                        <p>
+                            Matematicky zapisujeme úsečku pomocí svislých čar: <strong>|AB|</strong>
+                        </p>
+
+                        <h4>Úsečka jako součást obrazce</h4>
+                        <p>
+                            Každý mnohoúhelník (trojúhelník, čtverec, obdélník...) je tvořen úsečkami, které nazýváme <strong>strany</strong> nebo <strong>hrany</strong>.
+                        </p>
+                        <p>
+                            Když nakreslíme úsečku, která leží na hraně obrazce, říkáme, že je její <strong>částí</strong> (podmnožinou).
+                            Zapisujeme to symbolem ⊂, například:
+                        </p>
+                        <p class="example">
+                            |MN| ⊂ |BC| znamená: „úsečka MN je částí úsečky BC"
+                        </p>
+
+                        <h4>Příslušnost k obrazci</h4>
+                        <p>
+                            Když hrana patří do obrazce, zapisujeme to symbolem ∈ (prvek množiny):
+                        </p>
+                        <p class="example">
+                            BC ∈ ABCD znamená: „hrana BC patří do obrazce ABCD"
+                        </p>
+                    </div>
+                </details>
             </div>
 
             <div class="box output-box">
@@ -372,6 +461,8 @@
     </div>
 
     <script src="js/geometry.js"></script>
+    <script src="js/canvas-utils.js"></script>
+    <script src="js/history.js"></script>
     <script>
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
@@ -394,56 +485,18 @@
         let segments = [];         // Free segments (pink)
 
         // Undo/Redo history
-        let history = [];
-        let historyIndex = -1;
-        const MAX_HISTORY = 50;
-
-        function pushHistory() {
-            // Remove any redo states
-            history = history.slice(0, historyIndex + 1);
-            // Add current state
-            history.push({
-                shapeLines: JSON.parse(JSON.stringify(shapeLines)),
-                vertices: JSON.parse(JSON.stringify(vertices)),
-                segments: JSON.parse(JSON.stringify(segments))
-            });
-            // Limit history size
-            if (history.length > MAX_HISTORY) {
-                history.shift();
-            } else {
-                historyIndex++;
+        const historyManager = createHistoryManager({
+            getState: () => ({ shapeLines, vertices, segments }),
+            setState: (state) => {
+                shapeLines = state.shapeLines;
+                vertices = state.vertices;
+                segments = state.segments;
+            },
+            onUpdate: () => {
+                saveState();
+                redraw();
             }
-            updateUndoRedoButtons();
-        }
-
-        function undo() {
-            if (historyIndex > 0) {
-                historyIndex--;
-                restoreFromHistory();
-            }
-        }
-
-        function redo() {
-            if (historyIndex < history.length - 1) {
-                historyIndex++;
-                restoreFromHistory();
-            }
-        }
-
-        function restoreFromHistory() {
-            const state = history[historyIndex];
-            shapeLines = JSON.parse(JSON.stringify(state.shapeLines));
-            vertices = JSON.parse(JSON.stringify(state.vertices));
-            segments = JSON.parse(JSON.stringify(state.segments));
-            saveState();
-            redraw();
-            updateUndoRedoButtons();
-        }
-
-        function updateUndoRedoButtons() {
-            document.getElementById('undoBtn').disabled = historyIndex <= 0;
-            document.getElementById('redoBtn').disabled = historyIndex >= history.length - 1;
-        }
+        });
 
         // Eraser settings
         const eraseRadius = 10;
@@ -492,113 +545,37 @@
             }
         }
 
-        // Snap to grid
-        function snapToGrid(x, y) {
-            return {
-                x: Math.round(x / gridSize) * gridSize,
-                y: Math.round(y / gridSize) * gridSize
-            };
-        }
-
-        // Draw the grid
-        function drawGrid() {
-            ctx.strokeStyle = '#e0e0e0';
-            ctx.lineWidth = 1;
-
-            for (let x = 0; x <= canvas.width; x += gridSize) {
-                ctx.beginPath();
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, canvas.height);
-                ctx.stroke();
-            }
-
-            for (let y = 0; y <= canvas.height; y += gridSize) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(canvas.width, y);
-                ctx.stroke();
-            }
-        }
-
         // Draw all elements
         function redraw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            drawGrid();
+            drawGrid(ctx, canvas.width, canvas.height, gridSize);
 
             // Draw shape lines (blue)
-            ctx.strokeStyle = '#667eea';
-            ctx.lineWidth = 3;
-            ctx.lineCap = 'round';
             shapeLines.forEach(line => {
-                ctx.beginPath();
-                ctx.moveTo(line.x1, line.y1);
-                ctx.lineTo(line.x2, line.y2);
-                ctx.stroke();
+                drawLine(ctx, line.x1, line.y1, line.x2, line.y2, '#667eea');
             });
 
             // Draw free segments (pink)
-            ctx.strokeStyle = '#e91e63';
-            ctx.lineWidth = 3;
             segments.forEach(seg => {
-                ctx.beginPath();
-                ctx.moveTo(seg.x1, seg.y1);
-                ctx.lineTo(seg.x2, seg.y2);
-                ctx.stroke();
+                drawLine(ctx, seg.x1, seg.y1, seg.x2, seg.y2, '#e91e63');
             });
 
             // Draw vertices with letters
             vertices.forEach((v, index) => {
-                ctx.fillStyle = '#ffc107';
-                ctx.beginPath();
-                ctx.arc(v.x, v.y, 12, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = '#e0a800';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-
-                const letter = letters[index % letters.length];
-                ctx.fillStyle = '#000';
-                ctx.font = 'bold 14px Arial';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(letter, v.x, v.y);
+                drawVertex(ctx, v.x, v.y, letters[index % letters.length]);
             });
 
             // Draw preview line while drawing
             if (isDrawing && (currentMode === 'draw' || currentMode === 'segment')) {
-                ctx.strokeStyle = currentMode === 'draw' ? '#667eea' : '#e91e63';
-                ctx.lineWidth = 3;
-                ctx.lineCap = 'round';
-                ctx.setLineDash([5, 5]);
-                ctx.beginPath();
-                ctx.moveTo(startX, startY);
-                ctx.lineTo(previewX, previewY);
-                ctx.stroke();
-                ctx.setLineDash([]);
-
-                ctx.fillStyle = currentMode === 'draw' ? '#667eea' : '#e91e63';
-                ctx.beginPath();
-                ctx.arc(startX, startY, 5, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.beginPath();
-                ctx.arc(previewX, previewY, 5, 0, Math.PI * 2);
-                ctx.fill();
+                const color = currentMode === 'draw' ? '#667eea' : '#e91e63';
+                drawPreviewLine(ctx, startX, startY, previewX, previewY, color);
             }
-        }
-
-        // Get mouse position on canvas
-        function getMousePos(e) {
-            const rect = canvas.getBoundingClientRect();
-            return {
-                x: e.clientX - rect.left,
-                y: e.clientY - rect.top
-            };
         }
 
         // Mouse event handlers
         canvas.addEventListener('mousedown', (e) => {
-            const pos = getMousePos(e);
-            const snapped = snapToGrid(pos.x, pos.y);
+            const pos = getMousePos(e, canvas);
+            const snapped = snapToGrid(pos.x, pos.y, gridSize);
 
             if (currentMode === 'draw' || currentMode === 'segment') {
                 isDrawing = true;
@@ -611,7 +588,7 @@
                 const exists = vertices.some(v => v.x === snapped.x && v.y === snapped.y);
                 if (!exists) {
                     vertices.push({ x: snapped.x, y: snapped.y });
-                    pushHistory();
+                    historyManager.push();
                     saveState();
                     redraw();
                 }
@@ -635,7 +612,7 @@
                     return dist > eraseRadius;
                 });
 
-                pushHistory();
+                historyManager.push();
                 saveState();
                 redraw();
             }
@@ -644,8 +621,8 @@
         canvas.addEventListener('mousemove', (e) => {
             if (!isDrawing || (currentMode !== 'draw' && currentMode !== 'segment')) return;
 
-            const pos = getMousePos(e);
-            const snapped = snapToGrid(pos.x, pos.y);
+            const pos = getMousePos(e, canvas);
+            const snapped = snapToGrid(pos.x, pos.y, gridSize);
 
             previewX = snapped.x;
             previewY = snapped.y;
@@ -654,8 +631,8 @@
 
         canvas.addEventListener('mouseup', (e) => {
             if (isDrawing && (currentMode === 'draw' || currentMode === 'segment')) {
-                const pos = getMousePos(e);
-                const snapped = snapToGrid(pos.x, pos.y);
+                const pos = getMousePos(e, canvas);
+                const snapped = snapToGrid(pos.x, pos.y, gridSize);
                 const endX = snapped.x;
                 const endY = snapped.y;
 
@@ -666,7 +643,7 @@
                     } else {
                         segments.push(line);
                     }
-                    pushHistory();
+                    historyManager.push();
                     saveState();
                 }
                 redraw();
@@ -683,7 +660,7 @@
                     } else {
                         segments.push(line);
                     }
-                    pushHistory();
+                    historyManager.push();
                     saveState();
                 }
                 redraw();
@@ -941,14 +918,14 @@
         // Button handlers
         document.getElementById('analyzeBtn').addEventListener('click', analyze);
 
-        document.getElementById('undoBtn').addEventListener('click', undo);
-        document.getElementById('redoBtn').addEventListener('click', redo);
+        document.getElementById('undoBtn').addEventListener('click', () => historyManager.undo());
+        document.getElementById('redoBtn').addEventListener('click', () => historyManager.redo());
 
         document.getElementById('clearAllBtn').addEventListener('click', () => {
             shapeLines = [];
             vertices = [];
             segments = [];
-            pushHistory();
+            historyManager.push();
             saveState();
             redraw();
             output.innerHTML = '<div class="empty-state">Nakresli obrazec, označ vrcholy a klikni na "Analyzovat obrazce"</div>';
@@ -994,19 +971,19 @@
             if (e.ctrlKey || e.metaKey) {
                 if (e.key === 'z' && !e.shiftKey) {
                     e.preventDefault();
-                    undo();
+                    historyManager.undo();
                 } else if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) {
                     e.preventDefault();
-                    redo();
+                    historyManager.redo();
                 }
             }
         });
 
         // Load saved state and initial draw
         loadState();
-        pushHistory(); // Initial state
+        historyManager.push(); // Initial state
         redraw();
-        updateUndoRedoButtons();
+        historyManager.updateButtons();
     </script>
 </body>
 </html>
