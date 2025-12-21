@@ -358,8 +358,10 @@
 
         // Drawing state
         let isDrawing = false;
-        let lastX = 0;
-        let lastY = 0;
+        let startX = 0;
+        let startY = 0;
+        let previewX = 0;
+        let previewY = 0;
         let currentMode = 'draw';
 
         // Store drawn elements
@@ -530,6 +532,28 @@
                 ctx.textBaseline = 'middle';
                 ctx.fillText(letter, v.x, v.y);
             });
+
+            // Draw line preview while drawing
+            if (isDrawing && currentMode === 'draw') {
+                ctx.strokeStyle = '#667eea';
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(previewX, previewY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Draw start and end point indicators
+                ctx.fillStyle = '#667eea';
+                ctx.beginPath();
+                ctx.arc(startX, startY, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(previewX, previewY, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
         }
 
         // Get mouse position on canvas
@@ -550,8 +574,11 @@
                 // Only allow drawing on the left side
                 if (snapped.x < axisX) {
                     isDrawing = true;
-                    lastX = snapped.x;
-                    lastY = snapped.y;
+                    startX = snapped.x;
+                    startY = snapped.y;
+                    previewX = snapped.x;
+                    previewY = snapped.y;
+                    redraw();
                 }
             } else if (currentMode === 'vertex') {
                 // Only allow vertices on the left side
@@ -592,30 +619,49 @@
             const pos = getMousePos(e);
             const snapped = snapToGrid(pos.x, pos.y);
 
-            // Only draw on the left side
-            if (snapped.x < axisX && (snapped.x !== lastX || snapped.y !== lastY)) {
-                lines.push({
-                    x1: lastX,
-                    y1: lastY,
-                    x2: snapped.x,
-                    y2: snapped.y
-                });
-                lastX = snapped.x;
-                lastY = snapped.y;
+            // Update preview position (allow up to axis)
+            if (snapped.x <= axisX) {
+                previewX = snapped.x;
+                previewY = snapped.y;
                 redraw();
             }
         });
 
-        canvas.addEventListener('mouseup', () => {
-            if (isDrawing) {
-                saveState();
+        canvas.addEventListener('mouseup', (e) => {
+            if (isDrawing && currentMode === 'draw') {
+                const pos = getMousePos(e);
+                const snapped = snapToGrid(pos.x, pos.y);
+                const endX = snapped.x <= axisX ? snapped.x : previewX;
+                const endY = snapped.x <= axisX ? snapped.y : previewY;
+
+                // Only create line if start and end are different
+                if (startX !== endX || startY !== endY) {
+                    lines.push({
+                        x1: startX,
+                        y1: startY,
+                        x2: endX,
+                        y2: endY
+                    });
+                    saveState();
+                }
+                redraw();
             }
             isDrawing = false;
         });
 
         canvas.addEventListener('mouseleave', () => {
-            if (isDrawing) {
-                saveState();
+            if (isDrawing && currentMode === 'draw') {
+                // Create line with last preview position
+                if (startX !== previewX || startY !== previewY) {
+                    lines.push({
+                        x1: startX,
+                        y1: startY,
+                        x2: previewX,
+                        y2: previewY
+                    });
+                    saveState();
+                }
+                redraw();
             }
             isDrawing = false;
         });
