@@ -324,6 +324,7 @@
                     <button class="btn btn-primary btn-small" id="redoBtn" title="Znovu (Ctrl+Y)">↷ Znovu</button>
                     <button class="btn btn-primary" id="analyzeBtn">Analyzovat obrazce</button>
                     <button class="btn btn-danger" id="clearAllBtn">Smazat vše</button>
+                    <button class="btn btn-small" id="debugBtn" style="background:#888;color:white;">Debug</button>
                 </div>
 
                 <div class="legend">
@@ -818,25 +819,20 @@
             // Rotate to start from bottom-left (keep original cycle order from edges)
             const rotated = [...verts.slice(bottomLeftIdx), ...verts.slice(0, bottomLeftIdx)];
 
-            // Check if we're going counter-clockwise using cross product
-            // For canvas (y grows down), CCW means positive cross product
-            const p0 = rotated[0];
-            const p1 = rotated[1];
-            const p2 = rotated[2 % rotated.length];
+            // Calculate signed area to determine winding direction
+            // Signed area = 0.5 * Σ(x_i * y_{i+1} - x_{i+1} * y_i)
+            let signedArea = 0;
+            for (let i = 0; i < rotated.length; i++) {
+                const curr = rotated[i];
+                const next = rotated[(i + 1) % rotated.length];
+                signedArea += (curr.x * next.y - next.x * curr.y);
+            }
 
-            // Vector from p0 to p1
-            const v1x = p1.x - p0.x;
-            const v1y = p1.y - p0.y;
-            // Vector from p0 to p2
-            const v2x = p2.x - p0.x;
-            const v2y = p2.y - p0.y;
-
-            // Cross product (z component)
-            const cross = v1x * v2y - v1y * v2x;
-
-            // In canvas coordinates (Y grows down), cross > 0 means clockwise in real world
-            // We want counter-clockwise in real world, so reverse if cross > 0
-            if (cross > 0) {
+            // In canvas coordinates (Y grows down):
+            // signedArea > 0 means CW in real world
+            // signedArea < 0 means CCW in real world
+            // We want CCW, so reverse if signedArea > 0
+            if (signedArea > 0) {
                 const reversed = [rotated[0], ...rotated.slice(1).reverse()];
                 return reversed.map(v => v.index);
             }
@@ -973,6 +969,41 @@
             saveState();
             redraw();
             output.innerHTML = '<div class="empty-state">Nakresli obrazec, označ vrcholy a klikni na "Analyzovat obrazce"</div>';
+        });
+
+        document.getElementById('debugBtn').addEventListener('click', () => {
+            const shapes = findShapes();
+            const debugData = {
+                vertices: vertices.map((v, i) => ({
+                    index: i,
+                    letter: letters[i],
+                    x: v.x,
+                    y: v.y
+                })),
+                shapeLines: shapeLines,
+                segments: segments,
+                detectedShapes: shapes.map(shape => {
+                    const verts = shape.map(i => ({
+                        index: i,
+                        letter: letters[i],
+                        x: vertices[i].x,
+                        y: vertices[i].y
+                    }));
+                    const sorted = sortVerticesCounterClockwise(shape);
+                    return {
+                        cycleIndices: shape,
+                        cycleLetters: shape.map(i => letters[i]).join(''),
+                        vertexCoords: verts,
+                        sortedIndices: sorted,
+                        sortedLetters: sorted.map(i => letters[i]).join('')
+                    };
+                })
+            };
+            const json = JSON.stringify(debugData, null, 2);
+            navigator.clipboard.writeText(json).then(() => {
+                alert('Debug data zkopírována do schránky!');
+            });
+            console.log('Debug data:', debugData);
         });
 
         // Keyboard shortcuts
