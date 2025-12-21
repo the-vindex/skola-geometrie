@@ -251,6 +251,14 @@
             color: #dc3545;
         }
 
+        .output-section .legend-note {
+            color: #888;
+            font-size: 0.85rem;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #ddd;
+        }
+
         .empty-state {
             text-align: center;
             color: #999;
@@ -801,6 +809,27 @@
         }
 
 
+        // Find vertex at position, returns letter or null
+        function findVertexAt(x, y) {
+            const eps = gridSize / 2;
+            for (let i = 0; i < vertices.length; i++) {
+                if (Math.abs(vertices[i].x - x) < eps && Math.abs(vertices[i].y - y) < eps) {
+                    return letters[i];
+                }
+            }
+            return null;
+        }
+
+        // Get segment name from endpoint vertices
+        function getSegmentName(seg) {
+            const v1 = findVertexAt(seg.x1, seg.y1);
+            const v2 = findVertexAt(seg.x2, seg.y2);
+            if (v1 && v2) {
+                return v1 < v2 ? v1 + v2 : v2 + v1;
+            }
+            return '?';
+        }
+
         // Get edges of a shape in order
         function getShapeEdges(sortedIndices) {
             const edges = [];
@@ -821,19 +850,6 @@
             return edges;
         }
 
-        // Check if a segment matches a shape edge
-        function segmentMatchesEdge(segment, v1, v2) {
-            const eps = gridSize / 2;
-            const matches1 = (
-                Math.abs(segment.x1 - v1.x) < eps && Math.abs(segment.y1 - v1.y) < eps &&
-                Math.abs(segment.x2 - v2.x) < eps && Math.abs(segment.y2 - v2.y) < eps
-            );
-            const matches2 = (
-                Math.abs(segment.x1 - v2.x) < eps && Math.abs(segment.y1 - v2.y) < eps &&
-                Math.abs(segment.x2 - v1.x) < eps && Math.abs(segment.y2 - v1.y) < eps
-            );
-            return matches1 || matches2;
-        }
 
         // Analyze and display results
         function analyze() {
@@ -878,35 +894,41 @@
                     const nonMatchingSegments = [];
 
                     segments.forEach((seg, segIdx) => {
+                        // Find vertex letters for segment endpoints
+                        const segName = getSegmentName(seg);
                         let matched = false;
                         for (const edge of edges) {
-                            if (segmentMatchesEdge(seg, vertices[edge.from], vertices[edge.to])) {
-                                matchingSegments.push({ segment: seg, edge: edge.name, index: segIdx + 1 });
+                            if (segmentLiesOnEdge(seg, vertices[edge.from], vertices[edge.to])) {
+                                matchingSegments.push({ segment: seg, edge: edge.name, index: segIdx + 1, name: segName });
                                 matched = true;
                                 break;
                             }
                         }
                         if (!matched) {
-                            nonMatchingSegments.push({ segment: seg, index: segIdx + 1 });
+                            nonMatchingSegments.push({ segment: seg, index: segIdx + 1, name: segName });
                         }
                     });
 
                     if (matchingSegments.length > 0) {
                         html += `<ul>`;
                         matchingSegments.forEach(m => {
-                            html += `<li class="match">Úsečka ${m.index} = hrana ${m.edge} ✓</li>`;
+                            html += `<li class="match">|${m.name}| ⊂ |${m.edge}|, ${m.edge} ∈ ${shapeName}</li>`;
                         });
                         html += `</ul>`;
                     }
 
                     if (nonMatchingSegments.length > 0) {
-                        html += `<p class="no-match">Úsečky nenáležící tomuto obrazci: `;
-                        html += nonMatchingSegments.map(m => m.index).join(', ');
+                        html += `<p class="no-match">Úsečky nenáležící obrazci: `;
+                        html += nonMatchingSegments.map(m => `|${m.name}|`).join(', ');
                         html += `</p>`;
                     }
 
                     if (matchingSegments.length === 0) {
                         html += `<p class="no-match">Žádná z nakreslených úseček nenáleží tomuto obrazci.</p>`;
+                    }
+
+                    if (matchingSegments.length > 0) {
+                        html += `<p class="legend-note"><em>|XY| = úsečka XY, ⊂ = je částí, ∈ = patří do</em></p>`;
                     }
                 }
 

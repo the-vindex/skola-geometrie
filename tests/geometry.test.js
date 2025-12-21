@@ -110,6 +110,54 @@ test('Rovnostranný trojúhelník - správný levý dolní', () => {
     }
 });
 
+// ============ SEGMENT TESTS ============
+
+test('pointOnSegment - bod na horizontální úsečce', () => {
+    // Point (200, 100) on segment from (140, 100) to (280, 100)
+    const result = pointOnSegment(200, 100, 140, 100, 280, 100);
+    if (!result) throw new Error('Bod (200,100) by měl ležet na úsečce (140,100)-(280,100)');
+});
+
+test('pointOnSegment - bod mimo úsečku', () => {
+    // Point (200, 150) NOT on segment from (140, 100) to (280, 100)
+    const result = pointOnSegment(200, 150, 140, 100, 280, 100);
+    if (result) throw new Error('Bod (200,150) by neměl ležet na úsečce (140,100)-(280,100)');
+});
+
+test('pointOnSegment - bod na šikmé úsečce', () => {
+    // Point on diagonal line
+    const result = pointOnSegment(150, 150, 100, 100, 200, 200);
+    if (!result) throw new Error('Bod (150,150) by měl ležet na úsečce (100,100)-(200,200)');
+});
+
+test('segmentLiesOnEdge - MN leží na BC', () => {
+    // Segment MN from (180, 100) to (220, 100)
+    // Edge BC from B(140, 100) to C(280, 100)
+    const segment = { x1: 180, y1: 100, x2: 220, y2: 100 };
+    const v1 = { x: 140, y: 100 };  // B
+    const v2 = { x: 280, y: 100 };  // C
+    const result = segmentLiesOnEdge(segment, v1, v2);
+    if (!result) throw new Error('Úsečka MN by měla ležet na hraně BC');
+});
+
+test('segmentLiesOnEdge - úsečka mimo hranu', () => {
+    // Segment not on edge
+    const segment = { x1: 180, y1: 150, x2: 220, y2: 150 };
+    const v1 = { x: 140, y: 100 };
+    const v2 = { x: 280, y: 100 };
+    const result = segmentLiesOnEdge(segment, v1, v2);
+    if (result) throw new Error('Úsečka by neměla ležet na hraně');
+});
+
+test('segmentLiesOnEdge - úsečka přesahuje hranu', () => {
+    // Segment extends beyond edge
+    const segment = { x1: 100, y1: 100, x2: 220, y2: 100 };
+    const v1 = { x: 140, y: 100 };
+    const v2 = { x: 280, y: 100 };
+    const result = segmentLiesOnEdge(segment, v1, v2);
+    if (result) throw new Error('Úsečka přesahující hranu by neměla být považována za součást');
+});
+
 // ============ SUMMARY ============
 console.log('');
 console.log('='.repeat(40));

@@ -61,7 +61,50 @@ function indicesToLetters(indices) {
     return indices.map(i => letters[i]).join('');
 }
 
+/**
+ * Check if a point lies on a line segment
+ * @param {number} px - Point x coordinate
+ * @param {number} py - Point y coordinate
+ * @param {number} x1 - Segment start x
+ * @param {number} y1 - Segment start y
+ * @param {number} x2 - Segment end x
+ * @param {number} y2 - Segment end y
+ * @param {number} eps - Tolerance for floating point comparison
+ * @returns {boolean} - True if point lies on segment
+ */
+function pointOnSegment(px, py, x1, y1, x2, y2, eps = 1) {
+    // Check if point is collinear with segment (cross product ≈ 0)
+    const cross = (px - x1) * (y2 - y1) - (py - y1) * (x2 - x1);
+    if (Math.abs(cross) > eps * Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1)) {
+        return false;
+    }
+
+    // Check if point is within segment bounds
+    const minX = Math.min(x1, x2) - eps;
+    const maxX = Math.max(x1, x2) + eps;
+    const minY = Math.min(y1, y2) - eps;
+    const maxY = Math.max(y1, y2) + eps;
+
+    return px >= minX && px <= maxX && py >= minY && py <= maxY;
+}
+
+/**
+ * Check if a segment lies on an edge (is part of the edge)
+ * @param {{x1: number, y1: number, x2: number, y2: number}} segment - The segment to check
+ * @param {{x: number, y: number}} v1 - First vertex of edge
+ * @param {{x: number, y: number}} v2 - Second vertex of edge
+ * @param {number} eps - Tolerance for floating point comparison
+ * @returns {boolean} - True if segment lies on edge
+ */
+function segmentLiesOnEdge(segment, v1, v2, eps = 10) {
+    // Both endpoints of the segment must lie on the edge
+    const p1OnEdge = pointOnSegment(segment.x1, segment.y1, v1.x, v1.y, v2.x, v2.y, eps);
+    const p2OnEdge = pointOnSegment(segment.x2, segment.y2, v1.x, v1.y, v2.x, v2.y, eps);
+
+    return p1OnEdge && p2OnEdge;
+}
+
 // Export for use as ES module (if needed)
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { letters, sortVerticesCounterClockwise, indicesToLetters };
+    module.exports = { letters, sortVerticesCounterClockwise, indicesToLetters, pointOnSegment, segmentLiesOnEdge };
 }
