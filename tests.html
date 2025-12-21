@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Testy - Geometrie</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        h1 { color: #667eea; }
+        .test { padding: 10px; margin: 5px 0; border-radius: 5px; }
+        .pass { background: #d4edda; color: #155724; }
+        .fail { background: #f8d7da; color: #721c24; }
+        .summary { margin-top: 20px; padding: 15px; border-radius: 10px; font-weight: bold; }
+        .summary.all-pass { background: #d4edda; color: #155724; }
+        .summary.has-fail { background: #f8d7da; color: #721c24; }
+        pre { background: #f5f5f5; padding: 10px; border-radius: 5px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Unit Testy - Pojmenování obrazců</h1>
+    <div id="results"></div>
+    <div id="summary"></div>
+
+    <script src="js/geometry.js"></script>
+    <script>
+        // Mock vertices array (will be set per test)
+        let vertices = [];
+
+        // ============ TEST FRAMEWORK ============
+        let passed = 0;
+        let failed = 0;
+        const results = document.getElementById('results');
+
+        function test(name, fn) {
+            try {
+                fn();
+                passed++;
+                results.innerHTML += `<div class="test pass">✓ ${name}</div>`;
+            } catch (e) {
+                failed++;
+                results.innerHTML += `<div class="test fail">✗ ${name}<br><pre>${e.message}</pre></div>`;
+            }
+        }
+
+        function assertEquals(actual, expected, message = '') {
+            const actualStr = JSON.stringify(actual);
+            const expectedStr = JSON.stringify(expected);
+            if (actualStr !== expectedStr) {
+                throw new Error(`${message}\nOčekáváno: ${expectedStr}\nSkutečnost: ${actualStr}`);
+            }
+        }
+
+        // ============ TESTS ============
+
+        // Test 1: Čtverec ABCD - levý dolní je A
+        test('Čtverec ABCD - začíná od A (levý dolní)', () => {
+            vertices = [
+                { x: 100, y: 200 },  // A - levý dolní
+                { x: 100, y: 100 },  // B - levý horní
+                { x: 200, y: 100 },  // C - pravý horní
+                { x: 200, y: 200 }   // D - pravý dolní
+            ];
+            const result = sortVerticesCounterClockwise([0, 1, 2, 3], vertices);
+            const resultLetters = indicesToLetters(result);
+            // Mělo by začínat od A a jít CCW: A -> D -> C -> B nebo A -> B -> C -> D (záleží na směru)
+            if (result[0] !== 0) {
+                throw new Error(`Mělo by začínat od A (index 0)\nSkutečnost: ${resultLetters}`);
+            }
+        });
+
+        // Test 2: Trojúhelník EFG z debug dat
+        test('Trojúhelník EFG - začíná od G (nejblíž levému dolnímu rohu)', () => {
+            vertices = [
+                { x: 0, y: 0 },      // A (nepoužito)
+                { x: 0, y: 0 },      // B (nepoužito)
+                { x: 0, y: 0 },      // C (nepoužito)
+                { x: 0, y: 0 },      // D (nepoužito)
+                { x: 440, y: 280 },  // E - nahoře
+                { x: 560, y: 420 },  // F - vpravo dole
+                { x: 360, y: 400 }   // G - vlevo dole
+            ];
+            const result = sortVerticesCounterClockwise([4, 5, 6], vertices);
+            const resultLetters = indicesToLetters(result);
+            // G je nejblíž k levému dolnímu rohu bounding boxu (360, 420)
+            if (result[0] !== 6) {
+                throw new Error(`Mělo by začínat od G (index 6)\nSkutečnost: ${resultLetters}`);
+            }
+        });
+
+        // Test 3: Trojúhelník - CCW směr
+        test('Trojúhelník EFG - směr proti hodinovým ručičkám (GEF)', () => {
+            vertices = [
+                { x: 0, y: 0 },      // A (nepoužito)
+                { x: 0, y: 0 },      // B (nepoužito)
+                { x: 0, y: 0 },      // C (nepoužito)
+                { x: 0, y: 0 },      // D (nepoužito)
+                { x: 440, y: 280 },  // E - nahoře
+                { x: 560, y: 420 },  // F - vpravo dole
+                { x: 360, y: 400 }   // G - vlevo dole
+            ];
+            const result = sortVerticesCounterClockwise([4, 5, 6], vertices);
+            const resultLetters = indicesToLetters(result);
+            // Od G proti směru hodinových ručiček: G -> F -> E (vnitřek obrazce je vlevo)
+            assertEquals(resultLetters, 'GFE', 'Trojúhelník by měl být GFE');
+        });
+
+        // Test 4: Čtverec - CCW směr
+        test('Čtverec ABCD - směr proti hodinovým ručičkám (ADCB)', () => {
+            vertices = [
+                { x: 100, y: 200 },  // A - levý dolní
+                { x: 100, y: 100 },  // B - levý horní
+                { x: 200, y: 100 },  // C - pravý horní
+                { x: 200, y: 200 }   // D - pravý dolní
+            ];
+            const result = sortVerticesCounterClockwise([0, 1, 2, 3], vertices);
+            const resultLetters = indicesToLetters(result);
+            // Od A proti směru hodinových ručiček: A -> D -> C -> B
+            assertEquals(resultLetters, 'ADCB', 'Čtverec by měl být ADCB');
+        });
+
+        // Test 5: Trojúhelník s vrcholem dole
+        test('Trojúhelník s vrcholem dole - začíná od spodního vrcholu', () => {
+            vertices = [
+                { x: 200, y: 300 },  // A - dole (špička)
+                { x: 100, y: 100 },  // B - vlevo nahoře
+                { x: 300, y: 100 }   // C - vpravo nahoře
+            ];
+            const result = sortVerticesCounterClockwise([0, 1, 2], vertices);
+            const resultLetters = indicesToLetters(result);
+            // A je jediný vrchol dole, měl by být první
+            if (result[0] !== 0) {
+                throw new Error(`Mělo by začínat od A (index 0)\nSkutečnost: ${resultLetters}`);
+            }
+        });
+
+        // Test 6: Rovnostranný trojúhelník
+        test('Rovnostranný trojúhelník - správný levý dolní', () => {
+            vertices = [
+                { x: 200, y: 100 },  // A - nahoře
+                { x: 100, y: 273 },  // B - vlevo dole
+                { x: 300, y: 273 }   // C - vpravo dole
+            ];
+            const result = sortVerticesCounterClockwise([0, 1, 2], vertices);
+            const resultLetters = indicesToLetters(result);
+            // B je vlevo dole (min X při max Y)
+            if (result[0] !== 1) {
+                throw new Error(`Mělo by začínat od B (index 1)\nSkutečnost: ${resultLetters}`);
+            }
+        });
+
+        // ============ SUMMARY ============
+        const summary = document.getElementById('summary');
+        const total = passed + failed;
+        if (failed === 0) {
+            summary.className = 'summary all-pass';
+            summary.innerHTML = `✓ Všechny testy prošly (${passed}/${total})`;
+        } else {
+            summary.className = 'summary has-fail';
+            summary.innerHTML = `✗ Některé testy selhaly (${passed}/${total} prošlo, ${failed} selhalo)`;
+        }
+    </script>
+</body>
+</html>

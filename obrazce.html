@@ -203,7 +203,6 @@
         }
 
         .output-box {
-            max-height: 500px;
             overflow-y: auto;
         }
 
@@ -364,6 +363,7 @@
         </div>
     </div>
 
+    <script src="js/geometry.js"></script>
     <script>
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
@@ -440,9 +440,6 @@
         // Eraser settings
         const eraseRadius = 10;
         const eraserCursor = `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="${eraseRadius * 2}" height="${eraseRadius * 2}"><circle cx="${eraseRadius}" cy="${eraseRadius}" r="${eraseRadius - 1}" fill="rgba(255,107,107,0.3)" stroke="%23ff6b6b" stroke-width="2"/></svg>') ${eraseRadius} ${eraseRadius}, auto`;
-
-        // Letters for vertices
-        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
         // LocalStorage settings
         const STORAGE_KEY = 'geometrie_pojmenovani';
@@ -803,48 +800,6 @@
             return rotated.join(',') < reversed.join(',') ? rotated : reversed;
         }
 
-        // Sort vertices counter-clockwise starting from bottom-left
-        function sortVerticesCounterClockwise(vertexIndices) {
-            const verts = vertexIndices.map(i => ({ index: i, ...vertices[i] }));
-
-            // Find bounding box
-            const minX = Math.min(...verts.map(v => v.x));
-            const maxY = Math.max(...verts.map(v => v.y));
-
-            // Find vertex closest to bottom-left corner of bounding box
-            let bottomLeftIdx = 0;
-            let minDist = Infinity;
-            for (let i = 0; i < verts.length; i++) {
-                const dist = Math.sqrt((verts[i].x - minX) ** 2 + (verts[i].y - maxY) ** 2);
-                if (dist < minDist) {
-                    minDist = dist;
-                    bottomLeftIdx = i;
-                }
-            }
-
-            // Rotate to start from bottom-left (keep original cycle order from edges)
-            const rotated = [...verts.slice(bottomLeftIdx), ...verts.slice(0, bottomLeftIdx)];
-
-            // Calculate signed area to determine winding direction
-            // Signed area = 0.5 * Σ(x_i * y_{i+1} - x_{i+1} * y_i)
-            let signedArea = 0;
-            for (let i = 0; i < rotated.length; i++) {
-                const curr = rotated[i];
-                const next = rotated[(i + 1) % rotated.length];
-                signedArea += (curr.x * next.y - next.x * curr.y);
-            }
-
-            // In canvas coordinates (Y grows down):
-            // signedArea > 0 means CW in real world
-            // signedArea < 0 means CCW in real world
-            // We want CCW, so reverse if signedArea > 0
-            if (signedArea > 0) {
-                const reversed = [rotated[0], ...rotated.slice(1).reverse()];
-                return reversed.map(v => v.index);
-            }
-
-            return rotated.map(v => v.index);
-        }
 
         // Get edges of a shape in order
         function getShapeEdges(sortedIndices) {
@@ -897,7 +852,7 @@
             let html = '';
 
             shapes.forEach((shape, shapeIdx) => {
-                const sortedIndices = sortVerticesCounterClockwise(shape);
+                const sortedIndices = sortVerticesCounterClockwise(shape, vertices);
                 const shapeName = sortedIndices.map(i => letters[i]).join('');
                 const edges = getShapeEdges(sortedIndices);
 
@@ -995,7 +950,7 @@
                         x: vertices[i].x,
                         y: vertices[i].y
                     }));
-                    const sorted = sortVerticesCounterClockwise(shape);
+                    const sorted = sortVerticesCounterClockwise(shape, vertices);
                     return {
                         cycleIndices: shape,
                         cycleLetters: shape.map(i => letters[i]).join(''),
