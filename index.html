@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometrie pro 3. třídu - Osová souměrnost</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .theory-box {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .theory-box h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        .theory-box p {
+            color: #444;
+            line-height: 1.8;
+            margin-bottom: 15px;
+        }
+
+        .theory-box ul {
+            color: #444;
+            margin-left: 20px;
+            line-height: 2;
+        }
+
+        .theory-box .example {
+            background: #f0f4ff;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .theory-box .example h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .interactive-box {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .interactive-box h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            text-align: center;
+        }
+
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        canvas {
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            cursor: crosshair;
+            background: white;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f4ff;
+            color: #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e8ff;
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ee5a5a;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            background: white;
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .mode-btn:hover {
+            background: #f0f4ff;
+        }
+
+        .mode-btn.active:hover {
+            background: #5a6fd6;
+        }
+
+        .instructions {
+            background: #fff9e6;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            border-left: 4px solid #ffc107;
+        }
+
+        .instructions h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .instructions p {
+            color: #856404;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .legend-color.original {
+            background: #667eea;
+        }
+
+        .legend-color.mirrored {
+            background: #28a745;
+        }
+
+        .legend-color.axis {
+            background: #ff6b6b;
+        }
+
+        .legend-color.vertex {
+            background: #ffc107;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Osova soumernost</h1>
+            <p>Geometrie pro 3. tridu zakladni skoly</p>
+        </header>
+
+        <div class="content">
+            <div class="theory-box">
+                <h2>Co je osova soumernost?</h2>
+                <p>
+                    Osova soumernost je jako <strong>zrcadleni</strong>.
+                    Kdyz se podivas do zrcadla, vidis svuj obraz - a ten je
+                    osove soumerny s tebou!
+                </p>
+                <p>
+                    Osa soumernosti je cara (primka), podle ktere se obrazec
+                    "preklopí" na druhou stranu. Obe casti jsou stejne daleko od osy.
+                </p>
+
+                <div class="example">
+                    <h3>Priklady ze zivota:</h3>
+                    <ul>
+                        <li>Motyl - kdyz rozlozi kridla</li>
+                        <li>Liskovy list</li>
+                        <li>Pismena: A, H, M, O, T, V, W, X, Y</li>
+                        <li>Tvuj oblicejv zrcadle</li>
+                    </ul>
+                </div>
+
+                <div class="example">
+                    <h3>Zapamatuj si:</h3>
+                    <p>
+                        Kazdy bod puvodniho obrazce ma svuj "zrcadlovy" bod
+                        na druhe strane osy. Oba body jsou <strong>stejne daleko</strong> od osy!
+                    </p>
+                </div>
+            </div>
+
+            <div class="interactive-box">
+                <h2>Vyzkoušej si to!</h2>
+
+                <div class="mode-selector">
+                    <button class="mode-btn active" data-mode="draw">Kreslit cary</button>
+                    <button class="mode-btn" data-mode="vertex">Oznacit vrcholy</button>
+                    <button class="mode-btn" data-mode="erase">Guma</button>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="canvas" width="600" height="400"></canvas>
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-primary" id="mirrorBtn">Zrcadlit!</button>
+                    <button class="btn btn-secondary" id="clearMirrorBtn">Smazat zrcadlo</button>
+                    <button class="btn btn-danger" id="clearAllBtn">Smazat vse</button>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color original"></div>
+                        <span>Tvuj obrazec</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color mirrored"></div>
+                        <span>Zrcadlovy obraz</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color axis"></div>
+                        <span>Osa soumernosti</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color vertex"></div>
+                        <span>Vrcholy (A, B, C...)</span>
+                    </div>
+                </div>
+
+                <div class="instructions">
+                    <h3>Jak na to?</h3>
+                    <p>
+                        1. Vyber rezim "Kreslit cary" a nakresli obrazec na <strong>levou stranu</strong> od cervene osy.<br>
+                        2. Prepni na "Oznacit vrcholy" a klikni na dulezite body (rohy) sveho obrazce.<br>
+                        3. Klikni na tlacitko <strong>"Zrcadlit!"</strong> a sleduj, jak se tvuj obrazec objevi na druhe strane!
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Grid settings
+        const gridSize = 20;
+        const axisX = canvas.width / 2;
+
+        // Eraser settings
+        const eraseRadius = 10;
+        const eraserCursor = `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="${eraseRadius * 2}" height="${eraseRadius * 2}"><circle cx="${eraseRadius}" cy="${eraseRadius}" r="${eraseRadius - 1}" fill="rgba(255,107,107,0.3)" stroke="%23ff6b6b" stroke-width="2"/></svg>') ${eraseRadius} ${eraseRadius}, auto`;
+
+        // Drawing state
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+        let currentMode = 'draw';
+
+        // Store drawn elements
+        let lines = [];
+        let vertices = [];
+        let mirroredLines = [];
+        let mirroredVertices = [];
+
+        // Letters for vertices
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+        // LocalStorage settings
+        const STORAGE_KEY = 'geometrie_osova_soumernost';
+        const DATA_VERSION = 1;
+
+        // Save state to localStorage
+        function saveState() {
+            const data = {
+                version: DATA_VERSION,
+                lines: lines,
+                vertices: vertices,
+                mirroredLines: mirroredLines,
+                mirroredVertices: mirroredVertices
+            };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {
+                console.warn('Nelze ulozit do localStorage:', e);
+            }
+        }
+
+        // Load state from localStorage
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (!saved) return false;
+
+                const data = JSON.parse(saved);
+
+                // Version check and migration
+                if (data.version !== DATA_VERSION) {
+                    // Future migrations would go here
+                    // For now, clear incompatible data
+                    console.log('Stara verze dat, resetuji...');
+                    localStorage.removeItem(STORAGE_KEY);
+                    return false;
+                }
+
+                // Restore state
+                lines = data.lines || [];
+                vertices = data.vertices || [];
+                mirroredLines = data.mirroredLines || [];
+                mirroredVertices = data.mirroredVertices || [];
+
+                return true;
+            } catch (e) {
+                console.warn('Nelze nacist z localStorage:', e);
+                return false;
+            }
+        }
+
+        // Snap to grid
+        function snapToGrid(x, y) {
+            return {
+                x: Math.round(x / gridSize) * gridSize,
+                y: Math.round(y / gridSize) * gridSize
+            };
+        }
+
+        // Draw the grid
+        function drawGrid() {
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 1;
+
+            // Vertical lines
+            for (let x = 0; x <= canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+
+            // Horizontal lines
+            for (let y = 0; y <= canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            // Draw axis of symmetry
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 5]);
+            ctx.beginPath();
+            ctx.moveTo(axisX, 0);
+            ctx.lineTo(axisX, canvas.height);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Axis label
+            ctx.fillStyle = '#ff6b6b';
+            ctx.font = 'bold 14px Arial';
+            ctx.fillText('OSA', axisX - 15, 20);
+        }
+
+        // Draw all elements
+        function redraw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+
+            // Draw original lines
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            lines.forEach(line => {
+                ctx.beginPath();
+                ctx.moveTo(line.x1, line.y1);
+                ctx.lineTo(line.x2, line.y2);
+                ctx.stroke();
+            });
+
+            // Draw mirrored lines
+            ctx.strokeStyle = '#28a745';
+            mirroredLines.forEach(line => {
+                ctx.beginPath();
+                ctx.moveTo(line.x1, line.y1);
+                ctx.lineTo(line.x2, line.y2);
+                ctx.stroke();
+            });
+
+            // Draw original vertices with letters
+            vertices.forEach((v, index) => {
+                // Draw circle
+                ctx.fillStyle = '#ffc107';
+                ctx.beginPath();
+                ctx.arc(v.x, v.y, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#e0a800';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Draw letter
+                const letter = letters[index % letters.length];
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(letter, v.x, v.y);
+            });
+
+            // Draw mirrored vertices with letters (A', B', ...)
+            mirroredVertices.forEach((v, index) => {
+                // Draw circle
+                ctx.fillStyle = '#90EE90';
+                ctx.beginPath();
+                ctx.arc(v.x, v.y, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#28a745';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Draw letter with prime symbol
+                const letter = letters[index % letters.length] + "'";
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(letter, v.x, v.y);
+            });
+        }
+
+        // Get mouse position on canvas
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        // Mouse event handlers
+        canvas.addEventListener('mousedown', (e) => {
+            const pos = getMousePos(e);
+            const snapped = snapToGrid(pos.x, pos.y);
+
+            if (currentMode === 'draw') {
+                // Only allow drawing on the left side
+                if (snapped.x < axisX) {
+                    isDrawing = true;
+                    lastX = snapped.x;
+                    lastY = snapped.y;
+                }
+            } else if (currentMode === 'vertex') {
+                // Only allow vertices on the left side
+                if (snapped.x < axisX) {
+                    // Check if vertex already exists at this position
+                    const exists = vertices.some(v => v.x === snapped.x && v.y === snapped.y);
+                    if (!exists) {
+                        vertices.push({ x: snapped.x, y: snapped.y });
+                        saveState();
+                        redraw();
+                    }
+                }
+            } else if (currentMode === 'erase') {
+                // Erase nearby elements
+
+                // Erase lines
+                lines = lines.filter(line => {
+                    const midX = (line.x1 + line.x2) / 2;
+                    const midY = (line.y1 + line.y2) / 2;
+                    const dist = Math.sqrt((pos.x - midX) ** 2 + (pos.y - midY) ** 2);
+                    return dist > eraseRadius;
+                });
+
+                // Erase vertices
+                vertices = vertices.filter(v => {
+                    const dist = Math.sqrt((pos.x - v.x) ** 2 + (pos.y - v.y) ** 2);
+                    return dist > eraseRadius;
+                });
+
+                saveState();
+                redraw();
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing || currentMode !== 'draw') return;
+
+            const pos = getMousePos(e);
+            const snapped = snapToGrid(pos.x, pos.y);
+
+            // Only draw on the left side
+            if (snapped.x < axisX && (snapped.x !== lastX || snapped.y !== lastY)) {
+                lines.push({
+                    x1: lastX,
+                    y1: lastY,
+                    x2: snapped.x,
+                    y2: snapped.y
+                });
+                lastX = snapped.x;
+                lastY = snapped.y;
+                redraw();
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            if (isDrawing) {
+                saveState();
+            }
+            isDrawing = false;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            if (isDrawing) {
+                saveState();
+            }
+            isDrawing = false;
+        });
+
+        // Mode selection
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMode = btn.dataset.mode;
+
+                // Change cursor based on mode
+                if (currentMode === 'erase') {
+                    canvas.style.cursor = eraserCursor;
+                } else if (currentMode === 'vertex') {
+                    canvas.style.cursor = 'pointer';
+                } else {
+                    canvas.style.cursor = 'crosshair';
+                }
+            });
+        });
+
+        // Mirror function
+        function mirror() {
+            mirroredLines = lines.map(line => ({
+                x1: 2 * axisX - line.x1,
+                y1: line.y1,
+                x2: 2 * axisX - line.x2,
+                y2: line.y2
+            }));
+
+            mirroredVertices = vertices.map(v => ({
+                x: 2 * axisX - v.x,
+                y: v.y
+            }));
+
+            saveState();
+            redraw();
+        }
+
+        // Button handlers
+        document.getElementById('mirrorBtn').addEventListener('click', mirror);
+
+        document.getElementById('clearMirrorBtn').addEventListener('click', () => {
+            mirroredLines = [];
+            mirroredVertices = [];
+            saveState();
+            redraw();
+        });
+
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            lines = [];
+            vertices = [];
+            mirroredLines = [];
+            mirroredVertices = [];
+            saveState();
+            redraw();
+        });
+
+        // Load saved state and initial draw
+        loadState();
+        redraw();
+    </script>
+</body>
+</html>
