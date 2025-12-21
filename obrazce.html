@@ -834,8 +834,9 @@
             // Cross product (z component)
             const cross = v1x * v2y - v1y * v2x;
 
-            // If cross < 0, we're going clockwise, so reverse (skip first element)
-            if (cross < 0) {
+            // In canvas coordinates (Y grows down), cross > 0 means clockwise in real world
+            // We want counter-clockwise in real world, so reverse if cross > 0
+            if (cross > 0) {
                 const reversed = [rotated[0], ...rotated.slice(1).reverse()];
                 return reversed.map(v => v.index);
             }
