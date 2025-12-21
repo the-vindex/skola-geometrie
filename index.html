@@ -335,9 +335,9 @@
                 <div class="instructions">
                     <h3>Jak na to?</h3>
                     <p>
-                        1. Vyber režim "Kreslit čáry" a nakresli obrazec na <strong>levou stranu</strong> od červené osy.<br>
+                        1. Vyber režim "Kreslit čáry" a nakresli obrazec kamkoliv na plochu.<br>
                         2. Přepni na "Označit vrcholy" a klikni na důležité body (rohy) svého obrazce.<br>
-                        3. Klikni na tlačítko <strong>"Zrcadlit!"</strong> a sleduj, jak se tvůj obrazec objeví na druhé straně!
+                        3. Klikni na tlačítko <strong>"Zrcadlit!"</strong> a sleduj, jak se tvůj obrazec zrcadlí přes červenou osu!
                     </p>
                 </div>
             </div>
@@ -571,8 +571,8 @@
             const snapped = snapToGrid(pos.x, pos.y);
 
             if (currentMode === 'draw') {
-                // Only allow drawing on the left side
-                if (snapped.x < axisX) {
+                // Allow drawing anywhere (except on the axis itself)
+                if (snapped.x !== axisX) {
                     isDrawing = true;
                     startX = snapped.x;
                     startY = snapped.y;
@@ -581,8 +581,8 @@
                     redraw();
                 }
             } else if (currentMode === 'vertex') {
-                // Only allow vertices on the left side
-                if (snapped.x < axisX) {
+                // Allow vertices anywhere (except on the axis itself)
+                if (snapped.x !== axisX) {
                     // Check if vertex already exists at this position
                     const exists = vertices.some(v => v.x === snapped.x && v.y === snapped.y);
                     if (!exists) {
@@ -619,20 +619,21 @@
             const pos = getMousePos(e);
             const snapped = snapToGrid(pos.x, pos.y);
 
-            // Update preview position (allow up to axis)
-            if (snapped.x <= axisX) {
+            // Update preview position (anywhere except on axis)
+            if (snapped.x !== axisX) {
                 previewX = snapped.x;
                 previewY = snapped.y;
-                redraw();
             }
+            redraw();
         });
 
         canvas.addEventListener('mouseup', (e) => {
             if (isDrawing && currentMode === 'draw') {
                 const pos = getMousePos(e);
                 const snapped = snapToGrid(pos.x, pos.y);
-                const endX = snapped.x <= axisX ? snapped.x : previewX;
-                const endY = snapped.x <= axisX ? snapped.y : previewY;
+                // Use snapped position if not on axis, otherwise use last preview
+                const endX = snapped.x !== axisX ? snapped.x : previewX;
+                const endY = snapped.x !== axisX ? snapped.y : previewY;
 
                 // Only create line if start and end are different
                 if (startX !== endX || startY !== endY) {
