@@ -258,38 +258,38 @@
 <body>
     <div class="container">
         <header>
-            <h1>Osova soumernost</h1>
-            <p>Geometrie pro 3. tridu zakladni skoly</p>
+            <h1>Osová souměrnost</h1>
+            <p>Geometrie pro 3. třídu základní školy</p>
         </header>
 
         <div class="content">
             <div class="theory-box">
-                <h2>Co je osova soumernost?</h2>
+                <h2>Co je osová souměrnost?</h2>
                 <p>
-                    Osova soumernost je jako <strong>zrcadleni</strong>.
-                    Kdyz se podivas do zrcadla, vidis svuj obraz - a ten je
-                    osove soumerny s tebou!
+                    Osová souměrnost je jako <strong>zrcadlení</strong>.
+                    Když se podíváš do zrcadla, vidíš svůj obraz - a ten je
+                    osově souměrný s tebou!
                 </p>
                 <p>
-                    Osa soumernosti je cara (primka), podle ktere se obrazec
-                    "preklopí" na druhou stranu. Obe casti jsou stejne daleko od osy.
+                    Osa souměrnosti je čára (přímka), podle které se obrazec
+                    "překlopí" na druhou stranu. Obě části jsou stejně daleko od osy.
                 </p>
 
                 <div class="example">
-                    <h3>Priklady ze zivota:</h3>
+                    <h3>Příklady ze života:</h3>
                     <ul>
-                        <li>Motyl - kdyz rozlozi kridla</li>
-                        <li>Liskovy list</li>
-                        <li>Pismena: A, H, M, O, T, V, W, X, Y</li>
-                        <li>Tvuj oblicejv zrcadle</li>
+                        <li>Motýl - když rozloží křídla</li>
+                        <li>Lískový list</li>
+                        <li>Písmena: A, H, M, O, T, V, W, X, Y</li>
+                        <li>Tvůj obličej v zrcadle</li>
                     </ul>
                 </div>
 
                 <div class="example">
                     <h3>Zapamatuj si:</h3>
                     <p>
-                        Kazdy bod puvodniho obrazce ma svuj "zrcadlovy" bod
-                        na druhe strane osy. Oba body jsou <strong>stejne daleko</strong> od osy!
+                        Každý bod původního obrazce má svůj "zrcadlový" bod
+                        na druhé straně osy. Oba body jsou <strong>stejně daleko</strong> od osy!
                     </p>
                 </div>
             </div>
@@ -298,8 +298,8 @@
                 <h2>Vyzkoušej si to!</h2>
 
                 <div class="mode-selector">
-                    <button class="mode-btn active" data-mode="draw">Kreslit cary</button>
-                    <button class="mode-btn" data-mode="vertex">Oznacit vrcholy</button>
+                    <button class="mode-btn active" data-mode="draw">Kreslit čáry</button>
+                    <button class="mode-btn" data-mode="vertex">Označit vrcholy</button>
                     <button class="mode-btn" data-mode="erase">Guma</button>
                 </div>
 
@@ -310,21 +310,21 @@
                 <div class="controls">
                     <button class="btn btn-primary" id="mirrorBtn">Zrcadlit!</button>
                     <button class="btn btn-secondary" id="clearMirrorBtn">Smazat zrcadlo</button>
-                    <button class="btn btn-danger" id="clearAllBtn">Smazat vse</button>
+                    <button class="btn btn-danger" id="clearAllBtn">Smazat vše</button>
                 </div>
 
                 <div class="legend">
                     <div class="legend-item">
                         <div class="legend-color original"></div>
-                        <span>Tvuj obrazec</span>
+                        <span>Tvůj obrazec</span>
                     </div>
                     <div class="legend-item">
                         <div class="legend-color mirrored"></div>
-                        <span>Zrcadlovy obraz</span>
+                        <span>Zrcadlový obraz</span>
                     </div>
                     <div class="legend-item">
                         <div class="legend-color axis"></div>
-                        <span>Osa soumernosti</span>
+                        <span>Osa souměrnosti</span>
                     </div>
                     <div class="legend-item">
                         <div class="legend-color vertex"></div>
@@ -335,9 +335,9 @@
                 <div class="instructions">
                     <h3>Jak na to?</h3>
                     <p>
-                        1. Vyber rezim "Kreslit cary" a nakresli obrazec na <strong>levou stranu</strong> od cervene osy.<br>
-                        2. Prepni na "Oznacit vrcholy" a klikni na dulezite body (rohy) sveho obrazce.<br>
-                        3. Klikni na tlacitko <strong>"Zrcadlit!"</strong> a sleduj, jak se tvuj obrazec objevi na druhe strane!
+                        1. Vyber režim "Kreslit čáry" a nakresli obrazec na <strong>levou stranu</strong> od červené osy.<br>
+                        2. Přepni na "Označit vrcholy" a klikni na důležité body (rohy) svého obrazce.<br>
+                        3. Klikni na tlačítko <strong>"Zrcadlit!"</strong> a sleduj, jak se tvůj obrazec objeví na druhé straně!
                     </p>
                 </div>
             </div>
@@ -389,7 +389,7 @@
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
             } catch (e) {
-                console.warn('Nelze ulozit do localStorage:', e);
+                console.warn('Nelze uložit do localStorage:', e);
             }
         }
 
@@ -405,7 +405,7 @@
                 if (data.version !== DATA_VERSION) {
                     // Future migrations would go here
                     // For now, clear incompatible data
-                    console.log('Stara verze dat, resetuji...');
+                    console.log('Stará verze dat, resetuji...');
                     localStorage.removeItem(STORAGE_KEY);
                     return false;
                 }
@@ -418,7 +418,7 @@
 
                 return true;
             } catch (e) {
-                console.warn('Nelze nacist z localStorage:', e);
+                console.warn('Nelze načíst z localStorage:', e);
                 return false;
             }
         }
