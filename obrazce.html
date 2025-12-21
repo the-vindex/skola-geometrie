@@ -606,7 +606,6 @@
                 if (!exists) {
                     pushHistory();
                     vertices.push({ x: snapped.x, y: snapped.y });
-                    pushHistory();
                     saveState();
                     redraw();
                 }
@@ -631,7 +630,6 @@
                     return dist > eraseRadius;
                 });
 
-                pushHistory();
                 saveState();
                 redraw();
             }
@@ -663,7 +661,6 @@
                     } else {
                         segments.push(line);
                     }
-                    pushHistory();
                     saveState();
                 }
                 redraw();
@@ -681,7 +678,6 @@
                     } else {
                         segments.push(line);
                     }
-                    pushHistory();
                     saveState();
                 }
                 redraw();
@@ -962,7 +958,6 @@
             shapeLines = [];
             vertices = [];
             segments = [];
-            pushHistory();
             saveState();
             redraw();
             output.innerHTML = '<div class="empty-state">Nakresli obrazec, označ vrcholy a klikni na "Analyzovat obrazce"</div>';
