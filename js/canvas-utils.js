@@ -121,13 +121,30 @@ function drawPreviewLine(ctx, x1, y1, x2, y2, color) {
 }
 
 /**
- * Get mouse position relative to canvas
- * @param {MouseEvent} e - Mouse event
+ * Get mouse or touch position relative to canvas
+ * @param {MouseEvent|TouchEvent} e - Mouse or touch event
  * @param {HTMLCanvasElement} canvas - Canvas element
- * @returns {{x: number, y: number}} - Mouse position
+ * @returns {{x: number, y: number}} - Position coordinates
  */
 function getMousePos(e, canvas) {
     const rect = canvas.getBoundingClientRect();
+
+    // Handle touch events
+    if (e.touches && e.touches.length > 0) {
+        return {
+            x: e.touches[0].clientX - rect.left,
+            y: e.touches[0].clientY - rect.top
+        };
+    }
+    // Handle touchend/touchcancel events (use changedTouches)
+    if (e.changedTouches && e.changedTouches.length > 0) {
+        return {
+            x: e.changedTouches[0].clientX - rect.left,
+            y: e.changedTouches[0].clientY - rect.top
+        };
+    }
+
+    // Handle mouse events
     return {
         x: e.clientX - rect.left,
         y: e.clientY - rect.top

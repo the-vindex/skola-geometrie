@@ -668,6 +668,110 @@
             isDrawing = false;
         });
 
+        // Touch event handlers for mobile support
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Prevent scrolling and default touch behavior
+
+            const pos = getMousePos(e, canvas);
+            const snapped = snapToGrid(pos.x, pos.y, gridSize);
+
+            if (currentMode === 'draw' || currentMode === 'segment') {
+                isDrawing = true;
+                startX = snapped.x;
+                startY = snapped.y;
+                previewX = snapped.x;
+                previewY = snapped.y;
+                redraw();
+            } else if (currentMode === 'vertex') {
+                const exists = vertices.some(v => v.x === snapped.x && v.y === snapped.y);
+                if (!exists) {
+                    vertices.push({ x: snapped.x, y: snapped.y });
+                    historyManager.push();
+                    saveState();
+                    redraw();
+                }
+            } else if (currentMode === 'erase') {
+                shapeLines = shapeLines.filter(line => {
+                    const midX = (line.x1 + line.x2) / 2;
+                    const midY = (line.y1 + line.y2) / 2;
+                    const dist = Math.sqrt((pos.x - midX) ** 2 + (pos.y - midY) ** 2);
+                    return dist > eraseRadius;
+                });
+
+                segments = segments.filter(seg => {
+                    const midX = (seg.x1 + seg.x2) / 2;
+                    const midY = (seg.y1 + seg.y2) / 2;
+                    const dist = Math.sqrt((pos.x - midX) ** 2 + (pos.y - midY) ** 2);
+                    return dist > eraseRadius;
+                });
+
+                vertices = vertices.filter(v => {
+                    const dist = Math.sqrt((pos.x - v.x) ** 2 + (pos.y - v.y) ** 2);
+                    return dist > eraseRadius;
+                });
+
+                historyManager.push();
+                saveState();
+                redraw();
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault(); // Prevent scrolling
+
+            if (!isDrawing || (currentMode !== 'draw' && currentMode !== 'segment')) return;
+
+            const pos = getMousePos(e, canvas);
+            const snapped = snapToGrid(pos.x, pos.y, gridSize);
+
+            previewX = snapped.x;
+            previewY = snapped.y;
+            redraw();
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+
+            if (isDrawing && (currentMode === 'draw' || currentMode === 'segment')) {
+                const pos = getMousePos(e, canvas);
+                const snapped = snapToGrid(pos.x, pos.y, gridSize);
+                const endX = snapped.x;
+                const endY = snapped.y;
+
+                if (startX !== endX || startY !== endY) {
+                    const line = { x1: startX, y1: startY, x2: endX, y2: endY };
+                    if (currentMode === 'draw') {
+                        shapeLines.push(line);
+                    } else {
+                        segments.push(line);
+                    }
+                    historyManager.push();
+                    saveState();
+                }
+                redraw();
+            }
+            isDrawing = false;
+        }, { passive: false });
+
+        canvas.addEventListener('touchcancel', (e) => {
+            e.preventDefault();
+
+            if (isDrawing && (currentMode === 'draw' || currentMode === 'segment')) {
+                if (startX !== previewX || startY !== previewY) {
+                    const line = { x1: startX, y1: startY, x2: previewX, y2: previewY };
+                    if (currentMode === 'draw') {
+                        shapeLines.push(line);
+                    } else {
+                        segments.push(line);
+                    }
+                    historyManager.push();
+                    saveState();
+                }
+                redraw();
+            }
+            isDrawing = false;
+        }, { passive: false });
+
         // Mode selection
         document.querySelectorAll('.mode-btn').forEach(btn => {
             btn.addEventListener('click', () => {
