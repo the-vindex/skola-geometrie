@@ -885,6 +885,133 @@
             isDrawing = false;
         });
 
+        // Touch event handlers for mobile support
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Prevent scrolling and default touch behavior
+
+            // Don't allow drawing after verification in test mode
+            if (mainMode === 'test' && isVerified) return;
+
+            const pos = getMousePos(e, canvas);
+            const snapped = snapToGrid(pos.x, pos.y, gridSize);
+            const { lines: currentLines, vertices: currentVertices, historyMgr } = getCurrentArrays();
+
+            if (currentMode === 'draw') {
+                // Allow drawing anywhere
+                isDrawing = true;
+                startX = snapped.x;
+                startY = snapped.y;
+                previewX = snapped.x;
+                previewY = snapped.y;
+                redraw();
+            } else if (currentMode === 'vertex') {
+                // Convert to logical coords for storage
+                const logical = canvasToLogical(snapped.x, snapped.y);
+                // Check if vertex already exists at this position
+                const exists = currentVertices.some(v => v.x === logical.x && v.y === logical.y);
+                if (!exists) {
+                    currentVertices.push({ x: logical.x, y: logical.y });
+                    historyMgr.push();
+                    if (mainMode === 'free') saveState();
+                    redraw();
+                }
+            } else if (currentMode === 'erase') {
+                // Erase nearby elements (compare in canvas coords)
+
+                // Erase lines (convert to canvas for distance check)
+                const linesToKeep = currentLines.filter(line => {
+                    const p1 = logicalToCanvas(line.x1, line.y1);
+                    const p2 = logicalToCanvas(line.x2, line.y2);
+                    const midX = (p1.x + p2.x) / 2;
+                    const midY = (p1.y + p2.y) / 2;
+                    const dist = Math.sqrt((pos.x - midX) ** 2 + (pos.y - midY) ** 2);
+                    return dist > eraseRadius;
+                });
+                currentLines.length = 0;
+                currentLines.push(...linesToKeep);
+
+                // Erase vertices (convert to canvas for distance check)
+                const verticesToKeep = currentVertices.filter(v => {
+                    const p = logicalToCanvas(v.x, v.y);
+                    const dist = Math.sqrt((pos.x - p.x) ** 2 + (pos.y - p.y) ** 2);
+                    return dist > eraseRadius;
+                });
+                currentVertices.length = 0;
+                currentVertices.push(...verticesToKeep);
+
+                historyMgr.push();
+                if (mainMode === 'free') saveState();
+                redraw();
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault(); // Prevent scrolling
+
+            if (!isDrawing || currentMode !== 'draw') return;
+
+            const pos = getMousePos(e, canvas);
+            const snapped = snapToGrid(pos.x, pos.y, gridSize);
+
+            // Update preview position
+            previewX = snapped.x;
+            previewY = snapped.y;
+            redraw();
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+
+            if (isDrawing && currentMode === 'draw') {
+                const pos = getMousePos(e, canvas);
+                const snapped = snapToGrid(pos.x, pos.y, gridSize);
+                const endX = snapped.x;
+                const endY = snapped.y;
+
+                // Only create line if start and end are different
+                if (startX !== endX || startY !== endY) {
+                    const { lines: currentLines, historyMgr } = getCurrentArrays();
+                    // Convert to logical coords for storage
+                    const start = canvasToLogical(startX, startY);
+                    const end = canvasToLogical(endX, endY);
+                    currentLines.push({
+                        x1: start.x,
+                        y1: start.y,
+                        x2: end.x,
+                        y2: end.y
+                    });
+                    historyMgr.push();
+                    if (mainMode === 'free') saveState();
+                }
+                redraw();
+            }
+            isDrawing = false;
+        }, { passive: false });
+
+        canvas.addEventListener('touchcancel', (e) => {
+            e.preventDefault();
+
+            if (isDrawing && currentMode === 'draw') {
+                // Create line with last preview position
+                if (startX !== previewX || startY !== previewY) {
+                    const { lines: currentLines, historyMgr } = getCurrentArrays();
+                    // Convert to logical coords for storage
+                    const start = canvasToLogical(startX, startY);
+                    const end = canvasToLogical(previewX, previewY);
+                    currentLines.push({
+                        x1: start.x,
+                        y1: start.y,
+                        x2: end.x,
+                        y2: end.y
+                    });
+                    historyMgr.push();
+                    if (mainMode === 'free') saveState();
+                }
+                redraw();
+            }
+            isDrawing = false;
+        }, { passive: false });
+
         // Mode selection
         document.querySelectorAll('.mode-btn').forEach(btn => {
             btn.addEventListener('click', () => {
